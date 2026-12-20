@@ -1,29 +1,43 @@
-# DESIGN_SPEC.md — Syahir Mohamad Ramdhan Portfolio
+﻿# DESIGN_SPEC.md — Syahir Mohamad Ramdhan Portfolio ("Inside the Machine")
 
-## Identity and audience
+## 1. Identity, Language & Audience
+- Owner: Syahir Mohamad Ramdhan (Informatics Engineering, Bandung, Indonesia)
+- Positioning: Software Engineer — AI/RAG Systems & Workflow Automation
+- Audience: Hybrid — Tech Recruiters / Engineering Managers (primary) & Freelance / Gumroad Buyers (secondary)
+- Links: GitHub (`https://github.com/Syahirmr`), Gumroad (`https://stackwithhere.gumroad.com`)
+- Language: Full Concise Technical English ONLY (`lang="en"`).
+- Clock: 24-hour WIB (`Asia/Jakarta`, `HH:mm — DD MMM YYYY WIB`) via `Intl.DateTimeFormat`.
 
-- Syahir Mohamad Ramdhan, software engineer in Bandung, Indonesia.
-- AI retrieval systems and workflow automation for engineering teams.
-- Concise technical English only. Use WIB for the local clock.
+## 2. Unified Daylight Editorial System (Zero Dark Mode / Zero Blueprint Toggle)
+- Single continuous daylight atmosphere across ALL chapters (NO abrupt light -> dark -> light cuts):
+  * Surface: `#D8D8D6` | Elevated Card: `#F4F4F2` | Primary Ink: `#141413` | Muted Ink: `#575753` | Technical Accent: `#D96B27`
+  * 3D Studio Materials: Matte architectural clay, anodized graphite, brushed satin aluminum, optical glass, single burnt-orange `#D96B27` accent, studio softbox/HDRI lighting (`Poly Haven CC0` or procedural `<Environment>` + `<Lightformer>`).
+- Hard Bans (Anti-AI-Slop):
+  * NO Blueprint/dark-mode toggle, NO purple/cyan/indigo AI gradients, NO neon bloom spam, NO card-soup grids, NO repetitive desktop monitors on a flat box desk, NO primitive box/sphere humanoids.
 
-## Visual direction
+## 3. Chapter 01 — Hero: Condensation Glass Wipe Shader
+- Inputs (pixel-aligned 1376x774 with identical alpha):
+  * Base: `/images/hero-studio.webp` (Human monochrome editorial)
+  * Reveal: `/images/hero-android.webp` (AI-Android titanium editorial)
+- Visual & Interaction Contract:
+  * **Default Human Portrait = 100% CRISP (ZERO blur/fog across unhovered portrait).**
+  * **Resting Cursor Reveal:** When pointer stops over portrait, AI-Android stays cleanly revealed with steady intensity (zero flicker, zero auto-disappear while hovering). Smoothly closes on `pointerleave`.
+  * **Moving Cursor Trail:** Low-res WebGL2 ping-pong FBO flowmap records pointer velocity (damping ~0.10), elongating trails on fast movement; vacated areas organically re-condense/heal over ~1.8s.
+  * **Boundary Ring Only:** 2D FBM organic noise, subtle 1–2px UV liquid refraction, and ultra-thin `#D96B27` transition rim live ONLY on the narrow active boundary ring between Human and Android.
+  * **Single-Shader Alpha Composite:** Blend RGB inside one fragment shader using shared alpha mask so hair edges have zero dark halo or double silhouette on `#D8D8D6`.
+  * **Mobile & Fallback:** Touch wipe (`touch-action: pan-y`) + **Reveal Android** button triggering a smooth organic wave sweep across the portrait. Clean fallback on WebGL failure or `prefers-reduced-motion: reduce`.
+  * **GPU Lifecycle:** Cap `dpr` max 2; MUST pause Hero render loop via `IntersectionObserver` when `#hero` exits viewport and when `document.hidden`; dispose all FBOs/textures on unmount.
+- Hero Scroll Exit Guardrail (Step 2): Cap portrait zoom at **1.35x–1.45x max** (prevents 2D pixelation) before triggering a 3D mechanical iris aperture transition into Chapter 02.
 
-- One editorial palette throughout. Light stone for the portrait and contact, graphite for the gallery, copper for accents.
-- No theme switch, neon effects, template copy or primitive humanoid figures.
-- Hero pairs the owner's portrait with a registered titanium Android cutout. Hover paints the Android beneath the portrait. A button provides the same reveal on touch and keyboard. Scroll pushes into the portrait before the gallery.
-- Render the shared alpha master pair from `raw-assets/hero-studio-polished.png` and `raw-assets/hero-studio-polished_2.jpeg` into `public/images/hero-studio.webp` and `public/images/hero-android.webp`.
-
-## Scroll sequence
-
-- **Hero** introduces the engineer. Scroll brings the portrait closer while the type and the frame move at different speeds.
-- **Workbench** moves from a high wide shot to the desk. The monitor descends onto its stand during the approach.
-- **Projects** gives each entry a stop and a screen. The camera moves between the stops and holds the view for reading. The project index skips directly to any entry. The length of the gallery follows `src/data/projects.ts`.
-- **Contact** closes the gallery with links to GitHub and Gumroad.
-- Reduced motion, unavailable WebGL, low-end hardware, and data saving use the same project index and editorial copy in 2D.
-
-## Project catalog and media
-
-- SiagaBanjir, n8n Production Guardrails and Gawean have six-second Remotion overviews derived from their project data. Kapita Selekta AI Agent and Remotion / 3D Lab are experiments. Add links, results or previews when supplied.
-- Render previews with `npm run render:previews`. The site loads local MP4s and plays only the active monitor while visible. Missing videos retain their static project displays.
-- Place a GLB at `public/models/avatar.glb` for the Workbench pedestal. The loader fits the model to the pedestal and plays a named idle animation when one exists. For Draco compressed models, also place the decoder distribution under `public/draco/`. The calibration marker covers missing and invalid assets.
-- Drive Lenis, the 2D portrait mask and the R3F frame loop from the GSAP ticker. Continuous scroll and pointer values live outside Nano Stores. Cap device pixel ratio and stop rendering the isolated scene offscreen.
+## 4. Chapters 02–04 — "Inside the Machine" 3D Journey (Step 2 & Step 3)
+- **02 — Mind:** Camera passes through a precision 3D mechanical iris into an exploded-view architectural mechanism orbiting while presenting core engineering capabilities.
+- **03 — Creation (Scalable to 10+ Projects):** Camera dives along a cinematic spline (`CatmullRomCurve3`) with subtle FOV breathing, orbital angles, and smooth reading pauses (never static 49% dead holds). Only active project + 2 neighbors render; 1 active video/preview plays at a time.
+  * Each project in `src/data/projects.ts` selects a reusable architectural 3D preset via `archetype`:
+    - `topography` (SiagaBanjir — relief topography + water level simulation)
+    - `pipeline` (n8n Production Guardrails — automated document/node routing mechanism)
+    - `dial` (Gawean — mechanical task progression dial)
+    - `network` (Kapita Selekta AI Agent — kinetic node-graph structure)
+    - `layers` (Remotion / 3D Lab — layered animation frame installation)
+  * Adding projects 6–10 requires ONLY appending entries to `projects.ts` using these reusable archetypes.
+- **04 — Human Again:** Camera pulls back, architectural components converge into a calm silhouette, transitioning cleanly into editorial Contact / GitHub / Gumroad.
+- Performance Budget: Desktop 60fps, mobile adaptive 30–60fps with automatic detail scaling (`dpr` cap, draw-call discipline, single Lenis + GSAP `gsap.ticker` with `lagSmoothing(0)`).

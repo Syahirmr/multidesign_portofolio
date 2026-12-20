@@ -9,110 +9,31 @@
   <div class="portrait">
     <div class="portrait-depth">
       <img src="/images/hero-studio.webp" width="1376" height="774" fetchpriority="high" alt="Syahir Mohamad Ramdhan" />
-      <canvas width="1376" height="774" aria-hidden="true"></canvas>
+      <img src="/images/hero-android.webp" width="1376" height="774" alt="" />
+      <canvas aria-hidden="true"></canvas>
     </div>
     <button type="button" class="portrait-reveal" aria-pressed="false" hidden>Reveal Android</button>
   </div>
 </section>
 
 <script>
-  import { gsap } from 'gsap';
-  const portrait = document.querySelector<HTMLElement>('.portrait')!;
-  const depth = portrait.querySelector<HTMLElement>('.portrait-depth')!;
-  const button = portrait.querySelector<HTMLButtonElement>('button')!;
-  const canvas = portrait.querySelector('canvas')!;
-  const brush = canvas.getContext('2d');
-  const buffer = document.createElement('canvas');
-  buffer.width = canvas.width;
-  buffer.height = canvas.height;
-  const mask = buffer.getContext('2d');
-  const hover = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
-  const robot = new Image();
-  robot.src = '/images/hero-android.webp';
+  import { mountHeroWipe } from '../scripts/heroWipeShader';
 
-  if (brush && mask) {
-    const { width, height } = canvas;
-    let strength = 0;
-    let ready = false;
-    let selected = false;
-    let previous: {x: number; y: number} | undefined;
-    let radius = 118;
-    let lastMove = 0;
-
-    function paint() {
-      brush!.globalCompositeOperation = 'source-over';
-      brush!.clearRect(0, 0, width, height);
-      if (!ready || (!selected && strength < .008)) return;
-      brush!.drawImage(robot, 0, 0, width, height);
-      if (!selected) {
-        brush!.globalCompositeOperation = 'destination-in';
-        brush!.drawImage(buffer, 0, 0);
-      }
-    }
-
-    function fade(_time: number, step: number) {
-      if (previous && performance.now() - lastMove > 180) {
-        mask!.clearRect(0, 0, width, height);
-        stamp(previous.x, previous.y);
-        strength = 1;
-        gsap.ticker.remove(fade);
-        paint();
-        return;
-      }
-      const retained = Math.exp(-step / 155);
-      strength *= retained;
-      mask!.globalCompositeOperation = 'destination-out';
-      mask!.fillStyle = 'rgba(0,0,0,' + (1 - retained) + ')';
-      mask!.fillRect(0, 0, width, height);
-      if (strength < .008) {
-        mask!.clearRect(0, 0, width, height);
-        gsap.ticker.remove(fade);
-      }
-      paint();
-    }
-
-    robot.decode().then(() => {
-      ready = true;
-      button.hidden = false;
-    }).catch(() => { button.hidden = true; });
-
-    function stamp(px: number, py: number) {
-      mask!.globalCompositeOperation = 'source-over';
-      const spot = mask!.createRadialGradient(px, py, radius * .64, px, py, radius);
-      spot.addColorStop(0, '#fff');
-      spot.addColorStop(1, 'transparent');
-      mask!.fillStyle = spot;
-      mask!.fillRect(px - radius, py - radius, radius * 2, radius * 2);
-    }
-
-    depth.addEventListener('pointermove', event => {
-      if (!ready || selected || !hover.matches || event.pointerType === 'touch') return;
-      const rect = canvas.getBoundingClientRect();
-      const x = (event.clientX - rect.left) / rect.width * width;
-      const y = (event.clientY - rect.top) / rect.height * height;
-      const length = previous ? Math.hypot(x - previous.x, y - previous.y) : 0;
-      radius += (Math.min(170, 108 + length * .75) - radius) * .38;
-      const count = Math.max(1, Math.min(24, Math.ceil(length / 34)));
-      const start = previous ?? { x, y };
-      for (let i = 1; i <= count; i++) {
-        stamp(start.x + (x - start.x) * i / count, start.y + (y - start.y) * i / count);
-      }
-      previous = { x, y };
-      lastMove = performance.now();
-      strength = 1;
-      gsap.ticker.add(fade);
-      paint();
-    });
-    depth.addEventListener('pointerleave', () => {
-      previous = undefined;
-      if (strength > .008) gsap.ticker.add(fade);
-    });
-    button.addEventListener('click', () => {
-      if (!ready) return;
-      selected = !selected;
-      button.setAttribute('aria-pressed', String(selected));
-      button.textContent = selected ? 'Show portrait' : 'Reveal Android';
-      paint();
-    });
+  let dispose: (() => void) | undefined;
+  function mount() {
+    const hero = document.querySelector<HTMLElement>('#hero');
+    if (hero && !dispose) dispose = mountHeroWipe(hero);
   }
+
+  function unmount() {
+    dispose?.();
+    dispose = undefined;
+  }
+
+  mount();
+  document.addEventListener('astro:page-load', mount);
+  document.addEventListener('astro:before-swap', unmount);
+  window.addEventListener('pagehide', event => {
+    if (!event.persisted) unmount();
+  });
 </script>
