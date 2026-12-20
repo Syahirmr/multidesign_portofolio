@@ -1,20 +1,19 @@
 ---
 import NavMenu from './NavMenu.astro';
 ---
-<header>
-  <a class="brand" href="#hero">Syahir<span>.</span></a>
+<header class="site-header">
+  <a class="brand" href="#hero" aria-label="Syahir Ramdhan, home">SR<span>.</span></a>
   <NavMenu />
-  <time id="clock"></time>
-  <button class="mode-toggle" aria-label="Toggle blueprint mode" data-toggle>Blueprint</button>
+  <time id="clock" aria-label="Local time in Bandung"></time>
 </header>
 <script>
-  const options = { timeZone:'Asia/Jakarta' };
-  const time = new Intl.DateTimeFormat('en-GB',{...options,hour:'2-digit',minute:'2-digit',hour12:false});
-  const date = new Intl.DateTimeFormat('en-GB',{...options,day:'2-digit',month:'short',year:'numeric'});
-  function tick(){
+  const target = document.getElementById('clock')!;
+  const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const date = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', year: 'numeric' });
+  function tick() {
     const now = new Date();
-    document.getElementById('clock')!.textContent = time.format(now)+' — '+date.format(now)+' WIB';
+    target.textContent = time.format(now) + ' — ' + date.format(now) + ' WIB';
   }
   tick();
-  setInterval(tick,1000);
+  setInterval(tick, 15000);
 </script>

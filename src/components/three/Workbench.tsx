@@ -1,158 +1,225 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Edges, RoundedBox } from '@react-three/drei';
-import { Color, MathUtils, type Group, type MeshStandardMaterial } from 'three';
+import { RoundedBox } from '@react-three/drei';
+import { MathUtils, Vector3, type Group } from 'three';
 import { gsap } from 'gsap';
 import { scrollState } from '../../stores/scrollState';
-import { projects, type ProjectIndex } from '../../data/projects';
+import { previewUrl, projects } from '../../data/projects';
 import AvatarSlot from './AvatarSlot';
-import { Display, Shadow } from './Display';
+import { Display } from './Display';
 
 interface Props {
-  blueprint: boolean;
-  index: ProjectIndex;
-  select: (index: ProjectIndex) => void;
+  index: number;
+  inGallery: boolean;
   hasAvatar: boolean;
+  previews: string[];
+  select: (index: number) => void;
   onLost: () => void;
 }
 
-const Blueprint = createContext(false);
-const paint = {
-  clay: [new Color('#eae9e2'), new Color('#29323c')],
-  graphite: [new Color('#35393d'), new Color('#151c24')],
-  steel: [new Color('#93999b'), new Color('#45505d')],
-  accent: [new Color('#d96b27'), new Color('#e87a35')],
+type Vector = [number, number, number];
+const spacing = 10;
+
+function Slab({ position, size, color }: { position: Vector; size: Vector; color: string }) {
+  return <RoundedBox args={size} position={position} radius={.055} smoothness={2} castShadow receiveShadow>
+    <meshStandardMaterial color={color} roughness={.66} />
+  </RoundedBox>;
+}
+
+function Screen({ index, src }: { index: number; src?: string }) {
+  return <group>
+    <Slab position={[0, 0, 0]} size={[4.34, 2.55, .25]} color="#282c2c" />
+    <Display project={projects[index]} index={index} src={src} />
+    <mesh position={[1.96, -1.21, .132]}>
+      <planeGeometry args={[.065, .018]} />
+      <meshBasicMaterial color="#eda275" />
+    </mesh>
+  </group>;
+}
+
+function Bench({ index, src, hasAvatar }: { index: number; src?: string; hasAvatar: boolean }) {
+  const monitor = useRef<Group>(null!);
+  useFrame(() => {
+    const assemble = MathUtils.smoothstep(scrollState.workbenchProgress, .13, .7);
+    monitor.current.position.y = 1.7 + (1 - assemble) * .86;
+    monitor.current.position.z = -1.25 + (1 - assemble) * .8;
+    monitor.current.rotation.x = -.13 - (1 - assemble) * .32;
+  });
+  return <group>
+    <Slab position={[0, -.25, .32]} size={[7.05, .5, 3.75]} color="#b9b2a6" />
+    <Slab position={[0, -.56, .32]} size={[6.72, .15, 3.48]} color="#6f6d64" />
+    <Slab position={[.72, .45, -1.09]} size={[.32, .94, .37]} color="#6e706a" />
+    <group ref={monitor} position={[.72, 1.7, -1.25]}><Screen index={index} src={src} /></group>
+    <Slab position={[.72, .04, .83]} size={[2.5, .08, .76]} color="#333733" />
+    {[0, 1, 2].map(row => <mesh key={row} position={[.72, .084, .63 + row * .2]}>
+      <boxGeometry args={[2.13, .006, .015]} />
+      <meshBasicMaterial color="#858279" />
+    </mesh>)}
+    <group position={[-2.02, .22, .38]}><AvatarSlot hasAvatar={hasAvatar} /></group>
+  </group>;
+}
+
+function Exhibit({ index, active, src, select }: { index: number; active: boolean; src?: string; select: Props['select'] }) {
+  const side = index % 2 ? -1 : 1;
+  return <group position={[side * 1.3, 0, -(index + 1) * spacing]}>
+    <Slab position={[0, -.24, 0]} size={[6.6, .62, 3.3]} color={index % 2 ? '#a8a291' : '#c6bfb1'} />
+    <Slab position={[0, .62, -1.14]} size={[.3, 1.32, .32]} color="#7b7b71" />
+    <group position={[0, 1.95, -.8]} rotation={[-.1, -side * .14, 0]}
+      onClick={event => { event.stopPropagation(); select(index); }}>
+      <Screen index={index} src={src} />
+    </group>
+    <mesh position={[side * 2.9, .09, .17]} rotation-x={-Math.PI / 2}>
+      <planeGeometry args={[.035, 2.8]} />
+      <meshBasicMaterial color={active ? '#e5986b' : '#6f6c61'} />
+    </mesh>
+    <Slab position={[side * 3.3, 1.52, -1.57]} size={[.38, 4.1, .68]} color="#54564f" />
+    <mesh position={[side * 3.08, 1.53, -1.22]}>
+      <boxGeometry args={[.018, 3.4, .024]} />
+      <meshBasicMaterial color="#ab987e" />
+    </mesh>
+  </group>;
+}
+
+interface Shot { from: Vector; at: Vector }
+const intro: Shot[] = [
+  { from: [7.9, 5.6, 12.1], at: [0, .4, -.5] },
+  { from: [-3.65, 2.75, 7.8], at: [-.72, 1.05, -.22] },
+  { from: [2.25, 2.45, 6.1], at: [.62, 1.44, -.83] },
+];
+const focus = (index: number): Shot => {
+  const side = index % 2 ? -1 : 1;
+  const depth = -(index + 1) * spacing;
+  return { from: [side * 2.82, 2.65, depth + 6.8], at: [side * 1.22, 1.47, depth - .4] };
 };
-type Triple = [number,number,number];
 
-function Block({at, size, finish='clay', radius=.04}: {
-  at: Triple; size: Triple; finish?: keyof typeof paint; radius?: number;
-}) {
-  const blueprint = useContext(Blueprint);
-  const material = useRef<MeshStandardMaterial>(null!);
-  const colors = paint[finish];
-  useFrame((_, dt) => {
-    material.current.color.lerp(colors[blueprint ? 1 : 0], 1-Math.exp(-9*dt));
-  });
-  return <group position={at}>
-    <RoundedBox args={size} radius={radius} smoothness={2} castShadow receiveShadow>
-      <meshStandardMaterial ref={material} color={colors[0]} roughness={.72} metalness={finish==='steel' ? .55 : .08}/>
-    </RoundedBox>
-    {blueprint && <mesh>
-      <boxGeometry args={size}/>
-      <meshBasicMaterial visible={false} />
-      <Edges color={finish==='accent' ? '#e87a35' : '#92a5b5'} />
-    </mesh>}
-  </group>;
-}
-
-function Cartridge({slot, index, select}: Pick<Props,'index'|'select'> & {slot: ProjectIndex}) {
-  const cartridge = useRef<Group>(null!);
-  const active = slot===index;
-  const rack = slot < index ? slot : slot-1;
-  const homeX = active ? -.64 : 1.62 + rack*1.02;
-  useFrame(({clock},dt) => {
-    const item = cartridge.current;
-    const t = scrollState.workbenchProgress;
-    const dock = MathUtils.smoothstep(t,.48,1);
-    const lift = Math.abs(homeX-item.position.x);
-    const hover = .05*Math.sin(clock.elapsedTime*1.6 + slot*2);
-    const y = active ? -.12 - .46*dock + (1-dock)*hover : -.02 + hover;
-    // Clear the dock before sliding across to the other bay.
-    item.position.y = MathUtils.damp(item.position.y, y+Math.min(lift,.78), 9,dt);
-    item.position.x = MathUtils.damp(item.position.x,homeX,6,dt);
-    item.position.z = MathUtils.damp(item.position.z,active ? 1.09 : .16,7,dt);
-    item.rotation.y = MathUtils.damp(item.rotation.y,active ? .04 : -.19,6,dt);
-  });
-  return <group ref={cartridge} position={[slot===0 ? -.64 : slot+.62,0,.16]}
-    onClick={event => { event.stopPropagation(); select(slot); }}>
-    <Block at={[0,0,0]} size={[.84,1.16,.22]} radius={.065} finish={active?'accent':'steel'} />
-    <group position-y={.115}><Display index={slot} label /></group>
-    <Block at={[0,-.415,.112]} size={[.55,.10,.012]} radius={.005} finish="graphite" />
-    {Array.from({length:7},(_,i) =>
-      <mesh key={i} position={[(i-3)*.072,-.415,.122]}>
-        <boxGeometry args={[.038,.078,.01]} />
-        <meshBasicMaterial color="#d4b17d" />
-      </mesh>)}
-  </group>;
-}
-
-// R3F advances on the same clock as Lenis and sleeps offscreen.
-function Driver({ onLost }: Pick<Props,'onLost'>) {
-  const advance = useThree(state=>state.advance);
-  const canvas = useThree(state=>state.gl.domElement);
+function Camera({ onLost }: Pick<Props, 'onLost'>) {
+  const advance = useThree(state => state.advance);
+  const canvas = useThree(state => state.gl.domElement);
+  const aim = useRef(new Vector3(0, 1, 0));
+  const goal = useRef(new Vector3());
+  const target = useRef(new Vector3());
+  const initialized = useRef(false);
   useEffect(() => {
-    const fine = matchMedia('(hover:hover) and (pointer:fine)');
+    const fine = matchMedia('(hover: hover) and (pointer: fine)');
     const pointer = scrollState.pointer;
-    function move(e: PointerEvent) {
-      if (!fine.matches || e.pointerType==='touch') return;
+    function move(event: PointerEvent) {
+      if (!fine.matches || event.pointerType === 'touch') return;
       const rect = canvas.getBoundingClientRect();
-      pointer.x = (e.clientX-rect.left)*2/rect.width-1;
-      pointer.y = 1-(e.clientY-rect.top)*2/rect.height;
+      pointer.x = (event.clientX - rect.left) * 2 / rect.width - 1;
+      pointer.y = 1 - (event.clientY - rect.top) * 2 / rect.height;
     }
-    function reset() { pointer.x=pointer.y=0; }
-    const tick = (time:number) => advance(time,false);
+    function reset() { pointer.x = pointer.y = 0; }
+    const tick = (time: number) => advance(time, false);
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) gsap.ticker.add(tick);
       else gsap.ticker.remove(tick);
     });
     observer.observe(canvas);
-    canvas.addEventListener('pointermove',move);
-    canvas.addEventListener('pointerleave',reset);
-    canvas.addEventListener('webglcontextlost',onLost);
+    canvas.addEventListener('pointermove', move);
+    canvas.addEventListener('pointerleave', reset);
+    canvas.addEventListener('webglcontextlost', onLost);
     return () => {
       observer.disconnect();
       gsap.ticker.remove(tick);
-      canvas.removeEventListener('pointermove',move);
-      canvas.removeEventListener('pointerleave',reset);
-      canvas.removeEventListener('webglcontextlost',onLost);
+      canvas.removeEventListener('pointermove', move);
+      canvas.removeEventListener('pointerleave', reset);
+      canvas.removeEventListener('webglcontextlost', onLost);
       reset();
     };
-  }, [advance,canvas,onLost]);
-  useFrame(({camera,size},dt) => {
-    const {workbenchProgress:t,projectsProgress:p,pointer} = scrollState;
-    const angle = .42 - t*.32 - p*.4 + pointer.x*.045;
-    const distance = Math.max(9.4,14.6*size.height/size.width) + (1-t)*2;
-    const damp = (a:number,b:number) => MathUtils.damp(a,b,6,dt);
-    camera.position.x = damp(camera.position.x,Math.sin(angle)*distance);
-    camera.position.y = damp(camera.position.y,distance*(.42-t*.17+pointer.y*.04));
-    camera.position.z = damp(camera.position.z,Math.cos(angle)*distance);
-    camera.lookAt(0,-.02,0);
+  }, [advance, canvas, onLost]);
+
+  useFrame(({ camera, size }, delta) => {
+    const { workbenchProgress, galleryPosition, pointer, exitProgress } = scrollState;
+    let a: Shot;
+    let b: Shot;
+    let t: number;
+    let lift = 0;
+    if (workbenchProgress < .76) {
+      const first = workbenchProgress < .37;
+      a = first ? intro[0] : intro[1];
+      b = first ? intro[1] : intro[2];
+      t = first ? MathUtils.smoothstep(workbenchProgress, 0, .37)
+        : MathUtils.smoothstep(workbenchProgress, .43, .76);
+    } else if (workbenchProgress < 1) {
+      a = intro[2];
+      b = focus(0);
+      t = MathUtils.smoothstep(workbenchProgress, .79, 1);
+      lift = Math.sin(t * Math.PI) * 2;
+    } else {
+      const index = Math.min(projects.length - 1, Math.floor(galleryPosition));
+      a = focus(index);
+      b = focus(Math.min(index + 1, projects.length - 1));
+      t = galleryPosition - index;
+      lift = Math.sin(t * Math.PI) * 2.7;
+    }
+    const lerp = MathUtils.lerp;
+    const aspect = size.width / size.height;
+    const viewOffset = Math.min(1.45, Math.max(0, 1.26 - aspect) * 3);
+    if ('fov' in camera && typeof camera.fov === 'number') {
+      const lens = MathUtils.clamp(39 + (1.36 - aspect) * 24, 39, 57);
+      if (Math.abs(lens - camera.fov) > .01) {
+        camera.fov = lens;
+        camera.updateProjectionMatrix();
+      }
+    }
+    const exit = MathUtils.smoothstep(exitProgress, .1, 1);
+    goal.current.set(
+      lerp(a.from[0], b.from[0], t) + pointer.x * .24 - lift * .72,
+      lerp(a.from[1], b.from[1], t) + pointer.y * .13 + lift + exit * 3.0,
+      lerp(a.from[2], b.from[2], t) + viewOffset + lift * .44 + exit * .65,
+    );
+    target.current.set(
+      lerp(a.at[0], b.at[0], t),
+      lerp(a.at[1], b.at[1], t),
+      lerp(a.at[2], b.at[2], t),
+    );
+    const strength = initialized.current ? 1 - Math.exp(-7 * Math.min(.1, delta)) : 1;
+    initialized.current = true;
+    camera.position.lerp(goal.current, strength);
+    aim.current.lerp(target.current, strength);
+    camera.lookAt(aim.current);
   });
   return null;
 }
 
-export default function Workbench({ blueprint,index,select,hasAvatar,onLost }: Props) {
-  const [mobile,setMobile] = useState(() => matchMedia('(max-width: 768px)').matches);
+export default function Workbench({ index, inGallery, hasAvatar, previews, select, onLost }: Props) {
+  const [visible, setVisible] = useState(false);
+  const host = useRef<HTMLDivElement>(null);
+  const mobile = matchMedia('(max-width: 768px)').matches;
   useEffect(() => {
-    const media = matchMedia('(max-width: 768px)');
-    const resize = () => setMobile(media.matches);
-    media.addEventListener('change',resize);
-    return () => media.removeEventListener('change',resize);
-  },[]);
-  return <Canvas frameloop="never" gl={{alpha:true,antialias:true}} shadows="percentage"
-    dpr={[1,mobile ? 1.25 : 1.5]} camera={{position:[4.4,4.6,10],fov:32}}>
-    <Driver onLost={onLost} />
-    <hemisphereLight intensity={1.65} color="#ffffff" groundColor="#a5a09a" />
-    <directionalLight position={[-4,7,4]} intensity={2.25} castShadow
-      shadow-mapSize={[1024,1024]} shadow-normalBias={.018} />
-    <directionalLight position={[4,3,-4]} intensity={1.2} />
-    <Blueprint.Provider value={blueprint}>
-      <Shadow />
-      <Block at={[0,-1.41,0]} size={[6.35,.18,2.92]} finish="graphite" />
-      <Block at={[0,-1.20,0]} size={[6.72,.34,3.3]} radius={.1} />
-      <Block at={[-.65,-.96,-.58]} size={[1.86,.14,1.1]} finish="steel" />
-      <Block at={[-.65,-.51,-.66]} size={[.48,1,.24]} finish="graphite" />
-      <group position={[-.65,.92,-.54]} rotation-x={-.13}>
-        <Block at={[0,0,0]} size={[3.88,2.17,.28]} radius={.09} finish="graphite" />
-        <Display index={index} />
-      </group>
-      <Block at={[-.64,-.895,1.09]} size={[1.65,.27,.77]} finish="graphite" />
-      <Block at={[-.64,-.755,1.09]} size={[1.1,.02,.32]} radius={.009} finish="accent" />
-      <Block at={[2.12,-.83,.16]} size={[2.15,.4,1.1]} finish="steel" />
-      {[1.62,2.64].map(x=><Block key={x} at={[x,-.625,.16]} size={[.9,.022,.29]} radius={.01} finish="graphite" />)}
-      <group position={[-2.73,-1.03,.68]}><AvatarSlot hasAvatar={hasAvatar} /></group>
-      {projects.map((project,i)=><Cartridge key={project.title} slot={i as ProjectIndex} {...{index,select}} />)}
-    </Blueprint.Provider>
-  </Canvas>;
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
+    if (host.current) observer.observe(host.current);
+    const onVisibility = () => { if (document.hidden) setVisible(false); else if (host.current) {
+      const rect = host.current.getBoundingClientRect();
+      setVisible(rect.top < innerHeight && rect.bottom > 0);
+    } };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
+  const project = projects[index];
+  const src = visible && previews.includes(project.id) ? previewUrl(project) : undefined;
+
+  return <div className="canvas-host" ref={host}>
+    <Canvas frameloop="never" gl={{ alpha: true, antialias: true }}
+      dpr={[1, mobile ? 1.25 : 1.5]} camera={{ position: intro[0].from, fov: 39, far: spacing * (projects.length + 4) }}>
+      <Camera onLost={onLost} />
+      <fog attach="fog" args={['#272824', 12, 38]} />
+      <hemisphereLight args={['#f5e7d7', '#777a75', 2.35]} />
+      <directionalLight position={[2, 7, 3]} intensity={2.2} />
+      <mesh rotation-x={-Math.PI / 2} position={[0, -.64, -spacing * projects.length / 2]}>
+        <planeGeometry args={[84, spacing * (projects.length + 4)]} />
+        <meshStandardMaterial color="#3e4039" roughness={.96} />
+      </mesh>
+      {[-4.4, 4.4].map(x => <mesh key={x} rotation-x={-Math.PI / 2} position={[x, -.626, -spacing * projects.length / 2]}>
+        <planeGeometry args={[.028, spacing * (projects.length + 1)]} />
+        <meshBasicMaterial color="#a27f66" />
+      </mesh>)}
+      {!inGallery && <Bench index={index} src={src} hasAvatar={hasAvatar} />}
+      {projects.map(({ id }, i) => Math.abs(i - index) <= 2 &&
+        <Exhibit key={id} index={i} active={i === index} src={inGallery && i === index ? src : undefined} select={select} />)}
+    </Canvas>
+  </div>;
 }

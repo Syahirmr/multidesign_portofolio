@@ -5,11 +5,6 @@ import '../styles/global.css';
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <script is:inline>
-    try {
-      document.documentElement.dataset.mode = localStorage.mode === 'blueprint' ? 'blueprint' : 'studio';
-    } catch {}
-  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="preload" as="image" href="/images/hero-studio.webp" />
   <title>Syahir Mohamad Ramdhan — Software Engineer</title>
@@ -17,8 +12,6 @@ import '../styles/global.css';
 </head>
 <body>
   <slot />
-  <script>
-    import '../scripts/scrollEngine';
-  </script>
+  <script>import '../scripts/scrollEngine';</script>
 </body>
 </html>

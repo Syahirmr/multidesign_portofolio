@@ -38,7 +38,7 @@ for (let i=0;i<gray.length;i++) {
 mkdirSync('public/images',{recursive:true});
 const raw = {width,height,channels:4};
 const masks = [];
-for(const [i,name] of ['studio','blueprint'].entries()){
+for(const [i,name] of ['studio','android'].entries()){
   const path = 'public/images/hero-'+name+'.webp';
   const file = await sharp(layers[i],{raw}).webp({quality:91,alphaQuality:100}).toBuffer();
   const meta = await sharp(file).metadata();

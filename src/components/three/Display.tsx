@@ -1,86 +1,79 @@
-import { useEffect, useMemo } from 'react';
-import { CanvasTexture, SRGBColorSpace } from 'three';
-import { projects, type ProjectIndex } from '../../data/projects';
+import { useEffect, useMemo, useState } from 'react';
+import { CanvasTexture, SRGBColorSpace, VideoTexture } from 'three';
+import { projectNumber, type Project } from '../../data/projects';
 
-function surface(width: number, height: number) {
+function poster(project: Project, ordinal: number) {
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  return canvas.getContext('2d')!;
-}
-
-// A single texture plane can accept a video texture when videoSrc is supplied.
-function display(index: ProjectIndex, label: boolean) {
-  const project = projects[index];
-  const ctx = surface(label ? 384 : 1152, label ? 384 : 600);
-  ctx.fillStyle = '#161b20';
-  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-  ctx.fillStyle = '#ed813a';
-  if (label) {
-    ctx.fillRect(30, 34, 324, 16);
-    ctx.font = 'bold 196px Arial';
-    ctx.fillStyle = '#f4f4f2';
-    ctx.fillText('0'+(index+1), 25, 253);
-    ctx.font = 'bold 38px monospace';
-    ctx.fillText(['RAG','SYNC','APP'][index], 35, 340);
-    for(let i=0;i<17;i++) ctx.fillRect(200+i*9,300,i%3===0?6:3,45);
-  } else {
-    ctx.fillRect(50, 50, 18, 18);
-    ctx.font = 'bold 30px monospace';
-    ctx.fillText('0'+(index+1)+' / '+project.category.toUpperCase(), 90, 70);
-    ctx.fillStyle = '#f4f4f2';
-    ctx.font = 'bold 72px Arial';
-    ctx.fillText(project.title, 48, 171, 1050);
-    for (let y=220;y<581;y+=32) {
-      for(let x=48;x<1120;x+=32){
-        ctx.fillStyle = '#41484e';
-        ctx.fillRect(x,y,3,3);
-      }
-    }
-    project.metrics.forEach(([key, value], i) => {
-      const x = 52 + i*360;
-      ctx.fillStyle = '#c8ccce';
-      ctx.font = '30px monospace';
-      ctx.fillText(key, x, 332, 312);
-      ctx.fillStyle = i===0 ? '#ed813a' : '#f4f4f2';
-      ctx.font = 'bold 62px Arial';
-      ctx.fillText(value, x, 420, 313);
-      ctx.fillRect(x,515,310,6);
-    });
+  canvas.width = 960;
+  canvas.height = 540;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#17191b';
+  ctx.fillRect(0, 0, 960, 540);
+  ctx.fillStyle = '#eaa37b';
+  ctx.font = '22px monospace';
+  ctx.fillText(projectNumber(ordinal) + ' / ' + project.category.toUpperCase(), 52, 75);
+  ctx.fillRect(52, 104, 856, 2);
+  ctx.fillStyle = '#f4f2ec';
+  ctx.font = 'bold 72px Arial';
+  ctx.fillText(project.title, 52, 220, 856);
+  project.metrics.forEach(([label, value], index) => {
+    const x = 52 + index * 288;
+    ctx.font = '20px monospace';
+    ctx.fillStyle = '#aaa79f';
+    ctx.fillText(label, x, 365, 270);
+    ctx.font = 'bold 36px Arial';
+    ctx.fillStyle = '#f4f2ec';
+    ctx.fillText(value, x, 418, 270);
+  });
+  if (!project.metrics.length) {
+    ctx.font = '24px monospace';
+    ctx.fillStyle = '#aaa79f';
+    ctx.fillText('RESEARCH & DEVELOPMENT', 52, 430);
   }
-  return ctx;
-}
-
-function texture(ctx: CanvasRenderingContext2D) {
-  const map = new CanvasTexture(ctx.canvas);
+  const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;
-  map.anisotropy = 4;
   return map;
 }
 
-export function Display({index, label=false}: {index: ProjectIndex; label?: boolean}) {
-  const map = useMemo(() => texture(display(index, label)), [index,label]);
-  useEffect(() => () => map.dispose(), [map]);
-  return <mesh position-z={label ? .115 : .145}>
-    <planeGeometry args={label ? [.66,.66] : [3.58,1.87]} />
-    <meshBasicMaterial map={map} toneMapped={false} />
-  </mesh>;
+function useVideoTexture(src?: string) {
+  const [state, setState] = useState<{ src: string; map: VideoTexture }>();
+  useEffect(() => {
+    if (!src) return;
+    const video = document.createElement('video');
+    video.muted = true;
+    video.defaultMuted = true;
+    video.loop = true;
+    video.playsInline = true;
+    video.preload = 'auto';
+    video.src = src;
+    const map = new VideoTexture(video);
+    map.colorSpace = SRGBColorSpace;
+    let active = true;
+    const onPlaying = () => { if (active) setState({ src, map }); };
+    const onError = () => { if (active) setState(undefined); };
+    video.addEventListener('playing', onPlaying);
+    video.addEventListener('error', onError);
+    video.play().catch(onError);
+    return () => {
+      active = false;
+      setState(undefined);
+      video.removeEventListener('playing', onPlaying);
+      video.removeEventListener('error', onError);
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      map.dispose();
+    };
+  }, [src]);
+  return state?.src === src ? state?.map : undefined;
 }
 
-export function Shadow() {
-  const map = useMemo(() => {
-    const ctx = surface(256,256);
-    const gradient = ctx.createRadialGradient(128,128,6,128,128,128);
-    gradient.addColorStop(0,'rgba(10,12,13,.56)');
-    gradient.addColorStop(.6,'rgba(10,12,13,.24)');
-    gradient.addColorStop(1,'rgba(10,12,13,0)');
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0,0,256,256);
-    return texture(ctx);
-  }, []);
-  useEffect(() => () => map.dispose(), [map]);
-  return <mesh rotation-x={-Math.PI/2} position={[0,-1.55,0]}>
-    <planeGeometry args={[9.8,5.6]} />
-    <meshBasicMaterial map={map} transparent depthWrite={false} />
+export function Display({ project, index, src }: { project: Project; index: number; src?: string }) {
+  const still = useMemo(() => poster(project, index), [project, index]);
+  useEffect(() => () => still.dispose(), [still]);
+  const video = useVideoTexture(src);
+  return <mesh position-z={.131}>
+    <planeGeometry args={[4.12, 4.12 * 9 / 16]} />
+    <meshBasicMaterial map={video ?? still} toneMapped={false} />
   </mesh>;
 }
