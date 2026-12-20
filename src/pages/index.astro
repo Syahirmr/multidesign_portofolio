@@ -1,35 +1,25 @@
 ---
+import { existsSync } from 'node:fs';
 import Layout from '../layouts/Layout.astro';
-import Loader from '../components/Loader.astro';
 import Header from '../components/Header.astro';
-import ContactModal from '../components/ContactModal.astro';
-import Footer from '../components/Footer.astro';
-
 import Hero from '../components/Hero.astro';
-import About from '../components/About.astro';
-import CreateBand from '../components/CreateBand.astro';
-import Portfolio from '../components/Portfolio.astro';
-import Services from '../components/Services.astro';
-import Stats from '../components/Stats.astro';
+import StoryStage from '../components/three/StoryStage';
+import Footer from '../components/Footer.astro';
+import ContactModal from '../components/ContactModal.astro';
 ---
-
 <Layout>
-  <!-- Skip link -->
-  <a data-i18n="skip" class="skip-link" href="#main">Skip to content</a>
-
-  <Loader />
+  <a class="skip-link" href="#main">Skip to content</a>
   <Header />
-
   <main id="main">
     <Hero />
-    <About />
-    <CreateBand />
-    <Portfolio />
-    <Services />
-    <Stats />
+    <div class="story">
+      <div class="story-pin">
+        <StoryStage client:visible hasAvatar={existsSync('public/models/avatar.glb')} />
+      </div>
+      <section id="workbench" aria-label="Workbench"></section>
+      <section id="projects" aria-label="Projects"></section>
+    </div>
   </main>
-
   <Footer />
-
   <ContactModal />
 </Layout>

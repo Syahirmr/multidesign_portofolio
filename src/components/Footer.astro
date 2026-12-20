@@ -1,10 +1,14 @@
 ---
-import { en } from '../data/i18n';
+import { github, gumroad } from '../data/projects';
 ---
 <footer id="contact" class="chapter">
-  <p class="label">04 / <span data-i18n="contact">{en.contact}</span></p>
+  <p class="label">04 / Contact</p>
   <h2>Syahir Mohamad Ramdhan</h2>
-  <p data-i18n="background">{en.background}</p>
-  <button class="cta" data-i18n="connect" onclick="document.querySelector('dialog').showModal()">{en.connect}</button>
-  <a href="#hero" data-i18n="back">{en.back}</a>
+  <p>Informatics Engineering · Bandung, Indonesia</p>
+  <button class="cta" onclick="document.querySelector('dialog').showModal()">Get in touch ↗</button>
+  <div class="links">
+    <a href={github}>GitHub ↗</a>
+    <a href={gumroad}>Gumroad ↗</a>
+    <a href="#hero">Back to top ↑</a>
+  </div>
 </footer>

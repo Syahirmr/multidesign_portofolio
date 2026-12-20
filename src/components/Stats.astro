@@ -1,8 +1,0 @@
----
-import { en } from '../data/i18n';
----
-<section class="chapter">
-  <h2 data-i18n="results">{en.results}</h2>
-  <dl>{([['87.5%','hit'],['1.41 s','latency'],['44.6%','reduction']] as const).map(([value,key]) =>
-    <div><dt data-i18n={key}>{en[key]}</dt><dd>{value}</dd></div>)}</dl>
-</section>

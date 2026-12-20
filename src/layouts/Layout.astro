@@ -8,29 +8,17 @@ import '../styles/global.css';
   <script is:inline>
     try {
       document.documentElement.dataset.mode = localStorage.mode === 'blueprint' ? 'blueprint' : 'studio';
-      document.documentElement.lang = localStorage.locale === 'id' ? 'id' : 'en';
     } catch {}
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="preload" as="image" href="/images/hero-studio.webp" />
   <title>Syahir Mohamad Ramdhan — Software Engineer</title>
   <meta name="description" content="AI systems, retrieval and automation projects by Syahir Mohamad Ramdhan in Bandung, Indonesia." />
 </head>
 <body>
   <slot />
   <script>
-    import Lenis from 'lenis';
-    import { activeChapter } from '../stores/appStore';
-    import { chapters } from '../data/i18n';
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    const scroll = new Lenis({autoRaf:true, anchors:true, smoothWheel: !reduced.matches});
-    const sections = chapters.map(key => document.getElementById(key)!);
-    function update() {
-      const index = sections.reduce((current, section, i) =>
-        section.getBoundingClientRect().top <= innerHeight * .35 ? i : current, 0);
-      activeChapter.set(scroll.limit - scroll.scroll < 2 ? 3 : index as 0|1|2|3);
-    }
-    scroll.on('scroll', update);
-    update();
+    import '../scripts/scrollEngine';
   </script>
 </body>
 </html>

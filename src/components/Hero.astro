@@ -1,12 +1,12 @@
 ---
-import { en, chapters } from '../data/i18n';
+import { chapters } from '../data/projects';
 ---
 <section id="hero">
   <div class="intro">
     <p class="label"><i></i> Syahir Mohamad Ramdhan</p>
-    <h1><span data-i18n="role">{en.role}</span><br/><em data-i18n="title">{en.title}</em></h1>
-    <p data-i18n="intro">{en.intro}</p>
-    <a class="cta" href="#projects"><span data-i18n="explore">{en.explore}</span> ↘</a>
+    <h1>Software engineer<br/><em>AI systems &amp; automation.</em></h1>
+    <p>I build retrieval systems and automate workflows for engineering teams.</p>
+    <a class="cta" href="#projects">View projects ↘</a>
   </div>
   <div class="portrait">
     <b aria-hidden="true">SYAHIR</b>
@@ -18,13 +18,14 @@ import { en, chapters } from '../data/i18n';
       <button data-mode-option="blueprint">Blueprint</button>
     </div>
     <nav>
-      {chapters.map((key,i) => <a href={'#'+key}><small>0{i+1}</small><span data-i18n={key}>{en[key]}</span></a>)}
+      {chapters.map((key,i) => <a href={'#'+key}><small>0{i+1}</small><span>{key}</span></a>)}
     </nav>
   </aside>
 </section>
 <script>
   import { mode } from '../stores/appStore';
-  const canvas = document.querySelector('canvas')!;
+  import { gsap } from 'gsap';
+  const canvas = document.querySelector<HTMLCanvasElement>('.portrait canvas')!;
   const stage = canvas.parentElement!;
   const {width:w,height:h} = canvas;
   const ctx = canvas.getContext('2d')!;
@@ -70,16 +71,13 @@ import { en, chapters } from '../data/i18n';
     ctx.globalAlpha=1;
     ctx.globalCompositeOperation='source-over';
   }
-  let strength=0, frame=0, inside=false;
+  let strength=0;
   function fade(){
-    frame=0;
-    if(inside) return;
     strength*=.88;
     mask.globalCompositeOperation='destination-out';
     mask.fillStyle='rgba(0,0,0,.12)';
     mask.fillRect(0,0,w,h);
-    if(strength>.01) frame=requestAnimationFrame(fade);
-    else { strength=0; mask.clearRect(0,0,w,h); }
+    if(strength<=.01) { gsap.ticker.remove(fade); strength=0; mask.clearRect(0,0,w,h); }
     draw();
   }
   stage.onpointermove = event => {
@@ -89,7 +87,7 @@ import { en, chapters } from '../data/i18n';
     const dy=(event.clientY-box.top)/box.height-.5;
     canvas.style.transform='perspective(1100px) rotateY('+dx*4+'deg) rotateX('+(-dy*3)+'deg)';
     const x=w/2+dx*box.width*h/box.height, y=(dy+.5)*h;
-    inside=true;
+    gsap.ticker.remove(fade);
     strength=1;
     mask.globalCompositeOperation='destination-out';
     mask.fillStyle='rgba(0,0,0,.14)';
@@ -103,9 +101,8 @@ import { en, chapters } from '../data/i18n';
     draw();
   };
   function reset(){
-    inside=false;
     canvas.style.transform='';
-    if(!frame) fade();
+    if(strength) gsap.ticker.add(fade);
   }
   stage.onpointerleave=reset;
   motion.onchange=reset;

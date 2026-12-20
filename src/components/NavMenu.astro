@@ -1,6 +1,6 @@
 ---
-import { en, chapters } from '../data/i18n';
+import { chapters } from '../data/projects';
 ---
-<nav class="pill">
-  {chapters.slice(1).map(key => <a href={'#'+key} data-i18n={key}>{en[key]}</a>)}
+<nav class="pill" aria-label="Main">
+  {chapters.slice(1).map(key => <a href={'#'+key}>{key}</a>)}
 </nav>

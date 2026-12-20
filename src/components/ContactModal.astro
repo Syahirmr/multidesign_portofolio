@@ -1,9 +1,9 @@
 ---
-import { en } from '../data/i18n';
+import { github, gumroad } from '../data/projects';
 ---
 <dialog aria-labelledby="profiles">
-  <form method="dialog"><button data-i18n="close">{en.close}</button></form>
-  <h2 id="profiles" data-i18n="profiles">{en.profiles}</h2>
-  <a href="https://github.com/Syahirmr">GitHub ↗</a>
-  <a href="https://stackwithhere.gumroad.com">Gumroad ↗</a>
+  <form method="dialog"><button>Close ×</button></form>
+  <h2 id="profiles">Connect with Syahir</h2>
+  <a href={github}>GitHub ↗</a>
+  <a href={gumroad}>Gumroad ↗</a>
 </dialog>
