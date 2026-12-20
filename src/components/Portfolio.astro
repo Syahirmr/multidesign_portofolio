@@ -1,0 +1,69 @@
+---
+---
+<section id="works" class="portfolio">
+  <div class="shell portfolio__inner">
+    <div class="portfolio__header">
+      <div class="eyebrow eyebrow--dark eyebrow--bordered" data-reveal>
+        <span class="dot"></span>
+        Portfolio
+      </div>
+      <h2 class="portfolio__h2">
+        <span class="line-wrap"><span class="line-inner" data-reveal-line>Selected Work</span></span>
+      </h2>
+    </div>
+    <ul class="portfolio__grid" id="portfolioGrid"></ul>
+  </div>
+</section>
+
+<script>
+  const portfolioItems = [
+    { name:'Aster Labs', category:'Branding', year:'2025', desc:'A complete identity and go-to-market system for a fast-moving research startup.', tags:['Branding','Strategy','Design'] },
+    { name:'Nova Finance', category:'Product', year:'2024', desc:'A finance platform reimagined — clear data, calm interfaces, and effortless flows.', tags:['Product Design','Web App','QA'] },
+    { name:'Helio Studio', category:'Identity', year:'2023', desc:'A bold visual identity and art direction system built to scale across every surface.', tags:['Brand Identity','Art Direction'] },
+    { name:'Pulse Health', category:'Mobile', year:'2023', desc:'A wellness app grounded in research, shipped end to end from concept to release.', tags:['Mobile App','UX Research','Development'] }
+  ];
+  
+  function buildPortfolio() {
+    const grid = document.getElementById('portfolioGrid');
+    if(!grid) return;
+    portfolioItems.forEach((item, idx) => {
+      const li = document.createElement('li');
+      li.className = 'portfolio__item';
+      li.style.transitionDelay = (idx * 90) + 'ms';
+      li.innerHTML = `<a href="#">
+        <article class="portfolio__card">
+          <div class="portfolio__meta">
+            <span>${item.category} — ${item.year}</span>
+            <div class="portfolio__badge">
+              <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>
+            </div>
+          </div>
+          <div class="portfolio__center">
+            <span class="portfolio__logo"><svg width="1em" height="1em" viewBox="0 0 48 48" fill="currentColor"><path d="M24 2c2.2 13.8 7.9 19.6 22 22-14.1 2.4-19.8 8.2-22 22-2.2-13.8-7.9-19.6-22-22 14.1-2.4 19.8-8.2 22-22Z"/></svg></span>
+            <span class="portfolio__reg">&reg;</span>
+          </div>
+          <div class="portfolio__bottom">
+            <h3>${item.name}</h3>
+            <p class="portfolio__desc">${item.desc}</p>
+            <div class="portfolio__tags">${item.tags.map(t => `<span class="tag-chip">${t}</span>`).join('')}</div>
+          </div>
+        </article>
+      </a>`;
+      grid.appendChild(li);
+    });
+    
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('revealed');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1 });
+    grid.querySelectorAll('.portfolio__item').forEach(el => observer.observe(el));
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    buildPortfolio();
+  });
+</script>

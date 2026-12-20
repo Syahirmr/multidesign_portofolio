@@ -1,0 +1,71 @@
+---
+---
+<section class="stats-section">
+  <div class="shell stats-section__inner">
+    <div class="stats-panel" data-reveal>
+      <div class="eyebrow eyebrow--light" data-reveal>
+        <span class="dot"></span>
+        By the numbers
+      </div>
+      <h2 class="stats__h2">
+        <span class="line-wrap"><span class="line-inner" data-reveal-line>Proof in the work, not the words.</span></span>
+      </h2>
+      <ul class="stats__grid" id="statsGrid"></ul>
+    </div>
+  </div>
+</section>
+
+<script>
+  const statsData = [
+    { value:150, suffix:'+', label:'Projects delivered' },
+    { value:98, suffix:'%', label:'Client retention' },
+    { value:12, suffix:'', label:'Years of craft' },
+    { value:40, suffix:'+', label:'Team members' }
+  ];
+  
+  function buildStats() {
+    const grid = document.getElementById('statsGrid');
+    if(!grid) return;
+    statsData.forEach((s, i) => {
+      const li = document.createElement('li');
+      li.className = 'stats__item';
+      li.style.transitionDelay = (i * 90) + 'ms';
+      li.innerHTML = `<div class="stats__number"><span class="stats__count" data-target="${s.value}">0</span>${s.suffix}</div><p class="stats__label">${s.label}</p>`;
+      grid.appendChild(li);
+    });
+    const panelObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('revealed');
+          panelObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.stats-panel, .stats__item').forEach(el => panelObserver.observe(el));
+    setupCountUp();
+  }
+  
+  function setupCountUp() {
+    let lastTick = 0;
+    function tickCountUp() {
+      const now = performance.now();
+      if (now - lastTick < 30) { requestAnimationFrame(tickCountUp); return; }
+      lastTick = now;
+      document.querySelectorAll('.stats__count').forEach(el => {
+        const target = parseInt((el as HTMLElement).dataset.target || '0');
+        const rect = el.getBoundingClientRect();
+        const vh = window.innerHeight;
+        const startY = vh;
+        const endY = vh / 2;
+        const progress = Math.max(0, Math.min(1, (startY - rect.top) / (startY - endY)));
+        el.textContent = String(Math.round(progress * target));
+      });
+      requestAnimationFrame(tickCountUp);
+    }
+    requestAnimationFrame(tickCountUp);
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    buildStats();
+  });
+</script>

@@ -1,0 +1,128 @@
+---
+import '../styles/global.css';
+
+interface Props {
+	title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>{title}</title>
+		<meta name="description" content="Lumora is an independent studio crafting brands, products, and the systems that connect them — bold ideas, shipped with quiet precision." />
+		<meta name="theme-color" content="#0a0a0a" />
+		<link rel="preconnect" href="https://fonts.googleapis.com">
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+		<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+	</head>
+	<body>
+		<slot />
+
+		<script>
+			import Lenis from 'lenis';
+
+			window.scrollTo(0, 0);
+			const lenis = new Lenis({ smoothWheel: true });
+			function raf(t: number) { lenis.raf(t); requestAnimationFrame(raf); }
+			requestAnimationFrame(raf);
+
+			let scrollEnabled = true;
+			window.stopScroll = function() {
+				scrollEnabled = false;
+				lenis.stop();
+				const h = document.documentElement;
+				h.style.position = 'relative';
+				h.style.overflow = 'hidden';
+				h.style.height = '100%';
+			}
+			window.startScroll = function() {
+				scrollEnabled = true;
+				lenis.start();
+				const h = document.documentElement;
+				h.style.removeProperty('position');
+				h.style.removeProperty('overflow');
+				h.style.removeProperty('height');
+			}
+
+			window.scrollToSection = function(id: string) {
+				const el = document.getElementById(id);
+				if (!el) return;
+				window.stopScroll();
+				setTimeout(() => {
+					window.scrollTo({ top: el.getBoundingClientRect().top + window.pageYOffset, behavior: 'smooth' });
+				}, 50);
+				setTimeout(window.startScroll, 100);
+			};
+
+			// Adaptive Grid
+			function applyAdaptiveGrid() {
+				const FONT_BASE = 16, baseWidth = 1920, coef = 0.6666;
+				const w = window.innerWidth;
+				const widthReduction = ((baseWidth - w) / baseWidth) * 100;
+				const size = FONT_BASE - (FONT_BASE * (widthReduction * coef)) / 100;
+				if (size > FONT_BASE) document.documentElement.style.fontSize = size + 'px';
+				else document.documentElement.style.removeProperty('font-size');
+			}
+			applyAdaptiveGrid();
+			addEventListener('resize', applyAdaptiveGrid);
+
+			// Clock
+			function updateClock() {
+				const d = new Date();
+				let h = d.getHours(), m = d.getMinutes();
+				const mer = h >= 12 ? 'pm' : 'am';
+				h = h % 12 || 12;
+				const timeStr = h + ':' + String(m).padStart(2, '0') + mer;
+				const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+				const dateStr = d.getDate() + ' ' + months[d.getMonth()] + ', ' + d.getFullYear();
+				
+				const clockTime = document.getElementById('clockTime');
+				const clockDate = document.getElementById('clockDate');
+				const navMenuTime = document.getElementById('navMenuTime');
+				
+				if (clockTime) clockTime.textContent = timeStr;
+				if (clockDate) clockDate.textContent = dateStr;
+				if (navMenuTime) navMenuTime.textContent = timeStr;
+			}
+			updateClock();
+			setInterval(updateClock, 1000);
+			
+			// Intersection Observer Reveals
+			function setupRevealObserver() {
+				const observer = new IntersectionObserver((entries) => {
+					entries.forEach(entry => {
+						if (entry.isIntersecting) {
+							const el = entry.target as HTMLElement;
+							const delay = parseInt(el.dataset.delay || '0');
+							setTimeout(() => el.classList.add('revealed'), delay);
+							observer.unobserve(el);
+						}
+					});
+				}, { threshold: 0.1 });
+
+				document.querySelectorAll('[data-reveal]').forEach(el => observer.observe(el));
+
+				const lineObserver = new IntersectionObserver((entries) => {
+					entries.forEach(entry => {
+						if (entry.isIntersecting) {
+							const el = entry.target;
+							el.classList.add('revealed');
+							lineObserver.unobserve(el);
+						}
+					});
+				}, { threshold: 0.1 });
+				document.querySelectorAll('[data-reveal-line]').forEach(el => lineObserver.observe(el));
+			}
+			// Let individual components call setupRevealObserver if needed, or we just run it here.
+			// However, Astro scripts run once per page load. We can just run it when DOM content is loaded.
+			document.addEventListener("DOMContentLoaded", () => {
+				setupRevealObserver();
+			});
+		</script>
+	</body>
+</html>

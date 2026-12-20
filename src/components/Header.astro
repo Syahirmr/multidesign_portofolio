@@ -1,0 +1,30 @@
+---
+---
+<header class="header" id="siteHeader">
+  <div class="shell header__inner">
+    <button class="header__brand" onclick="window.scrollToSection('home')" aria-label="Lumora home">
+      <svg width="1.25rem" height="1.25rem" viewBox="0 0 48 48" fill="#b15f2c" aria-hidden="true"><path d="M24 2c2.2 13.8 7.9 19.6 22 22-14.1 2.4-19.8 8.2-22 22-2.2-13.8-7.9-19.6-22-22 14.1-2.4 19.8-8.2 22-22Z"/></svg>
+      Lumora
+    </button>
+    <nav class="header__nav" aria-label="Primary navigation">
+      <button onclick="window.scrollToSection('home')" aria-current="page">Home</button>
+      <button onclick="window.scrollToSection('works')">Work</button>
+      <button onclick="window.scrollToSection('services')">Services<span class="caret">&#9662;</span></button>
+      <button onclick="window.scrollToSection('about')">Studio</button>
+      <button onclick="window.scrollToSection('careers')">Careers</button>
+      <button onclick="window.openModal()">Contact</button>
+    </nav>
+    <div class="header__right">
+      <div class="header__clock">
+        <span class="header__clock-label">Local time</span>
+        <span class="header__clock-time" id="clockTime">9:41am</span>
+        <span class="header__clock-sep">&bull;</span>
+        <span class="header__clock-date" id="clockDate">12 March, 2025</span>
+      </div>
+      <button class="header__menu-btn" onclick="window.openNav()" aria-label="Open navigation menu">
+        <svg width=".875rem" height=".875rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        <span class="header__menu-label">Menu</span>
+      </button>
+    </div>
+  </div>
+</header>

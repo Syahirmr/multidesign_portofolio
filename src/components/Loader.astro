@@ -1,0 +1,64 @@
+---
+---
+<div class="loader" id="pageLoader" aria-live="polite">
+  <div class="loader__center">
+    <div class="loader__brand">
+      <svg width="1.875rem" height="1.875rem" viewBox="0 0 48 48" fill="#cf8047" aria-hidden="true"><path d="M24 2c2.2 13.8 7.9 19.6 22 22-14.1 2.4-19.8 8.2-22 22-2.2-13.8-7.9-19.6-22-22 14.1-2.4 19.8-8.2 22-22Z"/></svg>
+      Lumora
+    </div>
+    <p class="loader__tagline">Bold ideas, shipped with quiet precision.</p>
+  </div>
+  <div class="loader__progress">
+    <div class="loader__track"><div class="loader__fill" id="loaderFill"></div></div>
+    <div class="loader__meta">
+      <span>Loading</span>
+      <span class="loader__counter" id="loaderCounter">000</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  let introReady = false;
+  // @ts-ignore
+  if (window.stopScroll) window.stopScroll();
+  const FILL_MS = 1300;
+  const loaderStart = performance.now();
+  function easeInOutCubic(t: number) { return t < .5 ? 4*t*t*t : 1-((-2*t+2)**3)/2; }
+  
+  function tickLoader(now: number) {
+    const elapsed = now - loaderStart;
+    const raw = Math.min(elapsed / FILL_MS, 1);
+    const progress = Math.round(easeInOutCubic(raw) * 100);
+    const loaderFill = document.getElementById('loaderFill');
+    const loaderCounter = document.getElementById('loaderCounter');
+    if (loaderFill) loaderFill.style.width = progress + '%';
+    if (loaderCounter) loaderCounter.textContent = String(progress).padStart(3, '0');
+    if (progress < 100) {
+      requestAnimationFrame(tickLoader);
+    } else {
+      setTimeout(exitLoader, 200);
+    }
+  }
+  requestAnimationFrame(tickLoader);
+  
+  function exitLoader() {
+    const loader = document.getElementById('pageLoader');
+    if (!loader) return;
+    const center = loader.querySelector('.loader__center') as HTMLElement;
+    if (center) {
+        center.style.opacity = '0';
+        center.style.transform = 'translateY(-12px)';
+    }
+    loader.style.transition = 'transform .7s cubic-bezier(.22,1,.36,1)';
+    loader.style.transform = 'translateY(-100%)';
+    setTimeout(() => {
+      loader.remove();
+      introReady = true;
+      // @ts-ignore
+      if (window.startScroll) window.startScroll();
+      
+      const event = new CustomEvent("loader-finished");
+      document.dispatchEvent(event);
+    }, 700);
+  }
+</script>
