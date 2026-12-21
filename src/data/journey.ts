@@ -8,6 +8,7 @@ export interface JourneyEntry {
   location: string;
   caption: string;
   date?: string;
+  storyNode?: 'mobile' | 'ml' | 'rag';
 }
 
 // Add only approved photographs with confirmed locations and captions.

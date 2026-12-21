@@ -1,8 +1,31 @@
+---
+import { journey } from '../data/journey';
+import { available } from '../data/assets';
+
+const steps = [
+  { id: 'mobile', label: 'Mobile & UCD' },
+  { id: 'ml', label: 'Applied ML & Privacy' },
+  { id: 'rag', label: 'Audited RAG & Automation' },
+];
+---
 <section id="workbench" aria-labelledby="craft">
-  <h2 id="craft">I build systems that know<br />when to <em>pause<span>.</span></em></h2>
-  <ul class="fields">
-    <li>AI / RAG</li>
-    <li>Privacy &amp; Crypto</li>
-    <li>Automation</li>
-  </ul>
+  <div class="identity">
+    <p class="eyebrow">Bandung · Informatics · AI Systems &amp; Privacy</p>
+    <h2 id="craft">I build AI that can <br />cite its <em>sources<span>.</span></em></h2>
+  </div>
+  <div class="progression">
+    <ol class="steps" aria-label="Engineering journey">
+      {steps.map(({ id, label }, index) => {
+        const photo = journey.find(item => item.storyNode === id && available(item.src));
+        return (
+          <li>
+            <span aria-hidden="true">0{index + 1}</span>
+            {photo && <img src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} loading="lazy" />}
+            {label}
+          </li>
+        );
+      })}
+    </ol>
+    <p class="thesis">Show the evidence. <br /><em>Protect the person<span>.</span></em></p>
+  </div>
 </section>
