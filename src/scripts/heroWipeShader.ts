@@ -264,6 +264,7 @@ export function mountHeroWipe(hero: HTMLElement) {
   let ready = false, visible = false, running = false, dirty = true;
   let selected = false, active = false;
   let targetX = 0, targetY = 0, trailTime = 0;
+  let idleSince = 0;
 
   function pause() {
     if (running) gsap.ticker.remove(tick);
@@ -271,6 +272,7 @@ export function mountHeroWipe(hero: HTMLElement) {
   }
 
   function wake() {
+    idleSince = 0;
     if (!renderer) {
       layer.toggleAttribute('data-revealed', ready && (selected || active));
       return;
@@ -311,6 +313,11 @@ export function mountHeroWipe(hero: HTMLElement) {
 
   function tick(_time: number, deltaMs: number) {
     if (!renderer || document.hidden || !visible) return pause();
+    // Keep the last composite intact during the quiet window. No GPU work.
+    if (idleSince) {
+      if (performance.now() - idleSince >= 500) pause();
+      return;
+    }
     const dt = Math.min(0.1, Math.max(0.001, deltaMs / 1000));
     if (dirty) {
       const { clientWidth, clientHeight } = layer;
@@ -332,7 +339,7 @@ export function mountHeroWipe(hero: HTMLElement) {
     state.y = approach(state.y, targetY, follow);
     const dx = state.x - state.prevX, dy = state.y - state.prevY;
     const moving = active && (dx !== 0 || dy !== 0);
-    const damping = 1 - Math.pow(0.90, dt * 60);
+    const damping = 1 - Math.exp(60 * Math.log(0.90) * dt);
     const speed = Math.max(dt * 1.6, Math.hypot(dx, dy));
     state.vx = approach(state.vx, dx / speed, damping);
     state.vy = approach(state.vy, dy / speed, damping);
@@ -348,7 +355,9 @@ export function mountHeroWipe(hero: HTMLElement) {
       layer.setAttribute('data-webgl', '');
     }
     if (!trailTime && state.strength === Number(active) && state.wave === Number(selected)
-        && state.x === targetX && state.y === targetY) pause();
+        && state.x === targetX && state.y === targetY && !state.vx && !state.vy) {
+      idleSince = performance.now();
+    }
   }
 
   function point(event: PointerEvent) {
@@ -387,18 +396,25 @@ export function mountHeroWipe(hero: HTMLElement) {
     leave();
   }, { signal });
 
-  // At #workbench the Hero touches the viewport at y=0. Browsers still
-  // report isIntersecting there, even though no Hero pixels are visible.
-  const intersection = new IntersectionObserver(entries => {
-    visible = entries[entries.length - 1].intersectionRatio >= 0.001;
-    wake();
-  }, { threshold: 0.001 });
-  intersection.observe(hero);
+  // Chapter anchors align below the opaque sticky header. Exclude its
+  // covered pixels, including when the header changes height at a breakpoint.
+  const header = document.querySelector('header')!;
+  let intersection: IntersectionObserver;
+  const headerResize = new ResizeObserver(() => {
+    intersection?.disconnect();
+    intersection = new IntersectionObserver(entries => {
+      visible = entries[entries.length - 1].intersectionRatio >= 0.001;
+      wake();
+    }, { rootMargin: `-${header.offsetHeight}px 0px 0px`, threshold: 0.001 });
+    intersection.observe(hero);
+  });
+  headerResize.observe(header);
   const resize = new ResizeObserver(() => {
     dirty = true;
     wake();
   });
   resize.observe(layer);
+  window.addEventListener('resize', wake, { signal });
   document.addEventListener('visibilitychange', wake, { signal });
   reduced.addEventListener('change', configure, { signal });
   canvas.addEventListener('webglcontextlost', event => {
@@ -416,7 +432,8 @@ export function mountHeroWipe(hero: HTMLElement) {
 
   return function dispose() {
     controller.abort();
-    intersection.disconnect();
+    headerResize.disconnect();
+    intersection?.disconnect();
     resize.disconnect();
     pause();
     renderer?.dispose();

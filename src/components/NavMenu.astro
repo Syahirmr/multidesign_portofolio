@@ -1,6 +1,11 @@
 ---
-import { chapters } from '../data/projects';
+import { chapters, projectNumber } from '../data/projects';
+const { numbered = false } = Astro.props;
 ---
-<nav class="pill" aria-label="Main">
-  {chapters.slice(1).map(key => <a href={'#'+key}>{key}</a>)}
+<nav class={numbered ? 'switcher' : 'pill'} aria-label={numbered ? 'Chapters' : 'Main'}>
+  {chapters.map((key, i) => (numbered || i > 0) && (
+    <a href={'#' + key} aria-label={numbered ? key : undefined}>
+      {numbered ? projectNumber(i) : key}
+    </a>
+  ))}
 </nav>

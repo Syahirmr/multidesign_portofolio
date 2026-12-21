@@ -2,13 +2,13 @@
 import { github, gumroad } from '../data/projects';
 ---
 <footer id="contact" class="chapter">
-  <p class="label">04 / Contact</p>
-  <h2>Syahir Mohamad Ramdhan</h2>
-  <p>Informatics Engineering · Bandung, Indonesia</p>
-  <button class="cta" onclick="document.querySelector('dialog').showModal()">Get in touch ↗</button>
+  <p class="eyebrow">04 / Contact</p>
+  <h2>Syahir Mohamad<br />Ramdhan<span>.</span></h2>
+  <p>Software Engineer · Bandung, Indonesia</p>
   <div class="links">
-    <a href={github}>GitHub ↗</a>
-    <a href={gumroad}>Gumroad ↗</a>
-    <a href="#hero">Back to top ↑</a>
+    <button class="cta" data-magnet aria-haspopup="dialog" aria-controls="contact-dialog"><span>Get in touch ↗</span></button>
+    <a href={github} data-magnet><span>GitHub ↗</span></a>
+    <a href={gumroad} data-magnet><span>Gumroad ↗</span></a>
   </div>
+  <a class="text-link" href="#hero">Back to top ↑</a>
 </footer>

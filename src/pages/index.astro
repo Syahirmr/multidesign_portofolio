@@ -1,31 +1,19 @@
 ---
-import { existsSync } from 'node:fs';
 import Layout from '../layouts/Layout.astro';
 import Header from '../components/Header.astro';
 import Hero from '../components/Hero.astro';
-import StoryStage from '../components/three/StoryStage';
+import Capabilities from '../components/Capabilities.astro';
+import Projects from '../components/Projects.astro';
 import Footer from '../components/Footer.astro';
 import ContactModal from '../components/ContactModal.astro';
-import { projects } from '../data/projects';
 ---
 <Layout>
   <a class="skip-link" href="#main">Skip to content</a>
   <Header />
-  <main id="main">
+  <main id="main" tabindex="-1">
     <div class="hero-track"><Hero /></div>
-    <div class="story">
-      <div class="story-pin">
-        <StoryStage
-          client:visible
-          hasAvatar={existsSync('public/models/avatar.glb')}
-          previews={projects.filter(project => project.preview && existsSync('public/previews/' + project.preview.file + '.mp4')).map(project => project.id)}
-        />
-      </div>
-      <section id="workbench" aria-label="Workbench"></section>
-      <section id="projects" aria-label="Projects" style={`--project-count:${projects.length}`}>
-        {projects.map(project => <div id={project.id} class="project-stop"></div>)}
-      </section>
-    </div>
+    <Capabilities />
+    <Projects />
   </main>
   <Footer />
   <ContactModal />

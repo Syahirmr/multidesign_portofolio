@@ -1,0 +1,23 @@
+---
+const disciplines = [
+  ['AI & retrieval', 'I build retrieval-augmented generation (RAG) systems, test which passages they find and trace answers back to their sources.', 'siagabanjir'],
+  ['Workflow automation', 'I connect services with n8n, prevent duplicate writes and keep failed records available for a retry.', 'n8n-guardrails'],
+  ['Mobile & full-stack', 'I build Flutter interfaces and connect task data to the screens people use to plan their day.', 'gawean'],
+];
+---
+<section id="workbench" class="chapter" aria-labelledby="craft">
+  <div class="section-heading">
+    <p class="eyebrow">02 / Workbench</p>
+    <h2 id="craft">Capabilities<span>.</span></h2>
+  </div>
+  {disciplines.map(([title, detail, id], i) => (
+    <div class="discipline">
+      <a href={'#' + id}>
+        <span class="eyebrow">0{i + 1}</span>
+        <h3>{title}</h3>
+        <p>{detail}</p>
+        <span aria-hidden="true">↘</span>
+      </a>
+    </div>
+  ))}
+</section>

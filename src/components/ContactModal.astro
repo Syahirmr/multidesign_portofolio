@@ -1,9 +1,13 @@
 ---
 import { github, gumroad } from '../data/projects';
 ---
-<dialog aria-labelledby="profiles">
+<dialog id="contact-dialog" aria-labelledby="profiles" data-lenis-prevent>
   <form method="dialog"><button>Close ×</button></form>
   <h2 id="profiles">Connect with Syahir</h2>
-  <a href={github}>GitHub ↗</a>
-  <a href={gumroad}>Gumroad ↗</a>
+  <a href={github}>Engineering projects <strong>GitHub ↗</strong></a>
+  <a href={gumroad}>Automation kits <strong>Gumroad ↗</strong></a>
 </dialog>
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('#contact-dialog')!;
+  document.querySelector('[aria-controls="contact-dialog"]')!.addEventListener('click', () => dialog.showModal());
+</script>

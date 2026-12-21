@@ -1,43 +1,38 @@
-﻿# DESIGN_SPEC.md — Syahir Mohamad Ramdhan Portfolio ("Inside the Machine")
+﻿# DESIGN_SPEC.md — Syahir Mohamad Ramdhan Portfolio (Spatial 3D Editorial — 120fps)
 
 ## 1. Identity, Language & Audience
 - Owner: Syahir Mohamad Ramdhan (Informatics Engineering, Bandung, Indonesia)
 - Positioning: Software Engineer — AI/RAG Systems & Workflow Automation
-- Audience: Hybrid — Tech Recruiters / Engineering Managers (primary) & Freelance / Gumroad Buyers (secondary)
+- Audience: Tech Recruiters / Engineering Managers (primary) & Freelance / Gumroad Buyers (secondary)
 - Links: GitHub (`https://github.com/Syahirmr`), Gumroad (`https://stackwithhere.gumroad.com`)
 - Language: Full Concise Technical English ONLY (`lang="en"`).
 - Clock: 24-hour WIB (`Asia/Jakarta`, `HH:mm — DD MMM YYYY WIB`) via `Intl.DateTimeFormat`.
 
-## 2. Unified Daylight Editorial System (Zero Dark Mode / Zero Blueprint Toggle)
-- Single continuous daylight atmosphere across ALL chapters (NO abrupt light -> dark -> light cuts):
-  * Surface: `#D8D8D6` | Elevated Card: `#F4F4F2` | Primary Ink: `#141413` | Muted Ink: `#575753` | Technical Accent: `#D96B27`
-  * 3D Studio Materials: Matte architectural clay, anodized graphite, brushed satin aluminum, optical glass, single burnt-orange `#D96B27` accent, studio softbox/HDRI lighting (`Poly Haven CC0` or procedural `<Environment>` + `<Lightformer>`).
-- Hard Bans (Anti-AI-Slop):
-  * NO Blueprint/dark-mode toggle, NO purple/cyan/indigo AI gradients, NO neon bloom spam, NO card-soup grids, NO repetitive desktop monitors on a flat box desk, NO primitive box/sphere humanoids.
+## 2. Core Architecture & Performance Contract (120fps / Silent Fan)
+- Stack: Pure Astro + TypeScript + Lenis + GSAP ScrollTrigger + `nanostores` (ZERO Three.js, ZERO React runtime).
+- Target Bundle: Ultra-light static output ready for free Vercel deploy (zero Vite >500 kB chunk warnings).
+- Unified Daylight Editorial Palette (single continuous atmosphere, NO dark mode toggle):
+  * Surface: `#D8D8D6` | Elevated Card: `#F4F4F2` | Subtle Border: `rgba(20, 20, 19, 0.10)`
+  * Primary Ink: `#141413` | Muted Ink: `#575753` | Technical Accent: `#D96B27`
+- Compositor-Only Motion Law:
+  * Animate ONLY `transform` (`translate3d`, `scale`, `rotateX`, `rotateY`) and `opacity`/`clip-path`. Never animate layout properties (`top`, `left`, `width`, `height`, `box-shadow` per frame).
+  * Frame-rate independent spring/damping physics (works identically at 60Hz, 120Hz, and 144Hz).
+  * All hover-dependent 3D tilt, specular lighting, and magnetic pulls MUST be guarded by `@media (hover: hover) and (pointer: fine)` and disabled cleanly on touch devices & `prefers-reduced-motion: reduce`.
 
-## 3. Chapter 01 — Hero: Condensation Glass Wipe Shader
-- Inputs (pixel-aligned 1376x774 with identical alpha):
-  * Base: `/images/hero-studio.webp` (Human monochrome editorial)
-  * Reveal: `/images/hero-android.webp` (AI-Android titanium editorial)
-- Visual & Interaction Contract:
-  * **Default Human Portrait = 100% CRISP (ZERO blur/fog across unhovered portrait).**
-  * **Resting Cursor Reveal:** When pointer stops over portrait, AI-Android stays cleanly revealed with steady intensity (zero flicker, zero auto-disappear while hovering). Smoothly closes on `pointerleave`.
-  * **Moving Cursor Trail:** Low-res WebGL2 ping-pong FBO flowmap records pointer velocity (damping ~0.10), elongating trails on fast movement; vacated areas organically re-condense/heal over ~1.8s.
-  * **Boundary Ring Only:** 2D FBM organic noise, subtle 1–2px UV liquid refraction, and ultra-thin `#D96B27` transition rim live ONLY on the narrow active boundary ring between Human and Android.
-  * **Single-Shader Alpha Composite:** Blend RGB inside one fragment shader using shared alpha mask so hair edges have zero dark halo or double silhouette on `#D8D8D6`.
-  * **Mobile & Fallback:** Touch wipe (`touch-action: pan-y`) + **Reveal Android** button triggering a smooth organic wave sweep across the portrait. Clean fallback on WebGL failure or `prefers-reduced-motion: reduce`.
-  * **GPU Lifecycle:** Cap `dpr` max 2; MUST pause Hero render loop via `IntersectionObserver` when `#hero` exits viewport and when `document.hidden`; dispose all FBOs/textures on unmount.
-- Hero Scroll Exit Guardrail (Step 2): Cap portrait zoom at **1.35x–1.45x max** (prevents 2D pixelation) before triggering a 3D mechanical iris aperture transition into Chapter 02.
+## 3. Chapter Choreography & Spatial Depth (No Heavy PBR Models)
+- **01 — Hero (`#hero`):**
+  * Keep approved WebGL2 Condensation Glass Wipe shader (`hero-studio.webp` -> `hero-android.webp`, resting reveal + organic healing).
+  * **CRITICAL Auto-Sleep Idle:** Stop `requestAnimationFrame` completely (0% GPU) whenever pointer is stationary > 500ms AND trail/mask values settle to epsilon, OR when `#hero` is offscreen (`IntersectionObserver`) / tab hidden. Wake instantaneously on `pointermove` / `pointerenter` / `resize` / mobile reveal wave.
+  * **Scroll Exit (Z-Depth Parallax):** Pure compositor Z-depth separation on scroll — portrait scales smoothly (max `1.22x`) while giant `SYAHIR` watermark and left editorial copy separate along depth planes with Lenis + GSAP ScrollTrigger.
+- **02 — Craft & Capabilities (`#workbench`):**
+  * Clean editorial engineering breakdown (AI/RAG Systems, Workflow Automation, Mobile & Full-Stack) with crisp typographic reveal (`clip-path` / `translate3d` scrubbed or eased via `emil-design-eng` principles — NO generic pulsing dots or AI slop cards).
+- **03 — Selected Work (`#projects` — Scalable to 10+ Projects):**
+  * Data-driven from `src/data/projects.ts` (start with 3 real projects: `SiagaBanjir`, `n8n Production Guardrails`, `Gawean`; adding projects 4–10 requires only appending to `projects.ts`).
+  * **Spatial 3D Interactive Cards:** Each project stage uses CSS 3D perspective (`perspective(1100px)`, `transform-style: preserve-3d`), damped cursor `rotateX`/`rotateY` tilt (subtle, ~5–7 deg max so text stays razor-sharp), moving studio **cursor specular highlight** (`radial-gradient` driven by CSS vars `--mx`/`--my` updated via rAF ONLY while hovered), and layered `translateZ` depth between visual preview and floating metric chips.
+  * **Real UI Screenshot Slot (`imageSrc?: string`):** If `/images/projects/<slug>.webp` exists, display it inside the tilted frame; if omitted, render a clean, project-authentic architectural UI preview (e.g., RAG citation interface for SiagaBanjir, node flow schematic for n8n, mobile task card for Gawean — NEVER hardware/floodplain models or black Remotion modal popups).
+  * **Scroll Depth Pacing:** Smooth GSAP ScrollTrigger Z-depth entrance & subtle scale/perspective settle per project row (no static dead holds, no abrupt color cuts).
+- **04 — Contact (`#contact`):**
+  * Calm editorial sign-off with subtle magnetic CTA buttons (GitHub, Gumroad, Email/Contact modal).
 
-## 4. Chapters 02–04 — "Inside the Machine" 3D Journey (Step 2 & Step 3)
-- **02 — Mind:** Camera passes through a precision 3D mechanical iris into an exploded-view architectural mechanism orbiting while presenting core engineering capabilities.
-- **03 — Creation (Scalable to 10+ Projects):** Camera dives along a cinematic spline (`CatmullRomCurve3`) with subtle FOV breathing, orbital angles, and smooth reading pauses (never static 49% dead holds). Only active project + 2 neighbors render; 1 active video/preview plays at a time.
-  * Each project in `src/data/projects.ts` selects a reusable architectural 3D preset via `archetype`:
-    - `topography` (SiagaBanjir — relief topography + water level simulation)
-    - `pipeline` (n8n Production Guardrails — automated document/node routing mechanism)
-    - `dial` (Gawean — mechanical task progression dial)
-    - `network` (Kapita Selekta AI Agent — kinetic node-graph structure)
-    - `layers` (Remotion / 3D Lab — layered animation frame installation)
-  * Adding projects 6–10 requires ONLY appending entries to `projects.ts` using these reusable archetypes.
-- **04 — Human Again:** Camera pulls back, architectural components converge into a calm silhouette, transitioning cleanly into editorial Contact / GitHub / Gumroad.
-- Performance Budget: Desktop 60fps, mobile adaptive 30–60fps with automatic detail scaling (`dpr` cap, draw-call discipline, single Lenis + GSAP `gsap.ticker` with `lagSmoothing(0)`).
+## 4. Anti-AI-Slop Hard Bans
+- ZERO purple/cyan gradients, ZERO neon bloom, ZERO pulsing status dots, ZERO `ease-in` enter animations, ZERO `scale(0)` pop-ins, ZERO hover-scale spam on every element, ZERO Watch Preview black modal.

@@ -1,14 +1,4 @@
-// @ts-check
+﻿// @ts-check
 import { defineConfig } from 'astro/config';
 
-import react from '@astrojs/react';
-
-// https://astro.build/config
-export default defineConfig({
-  integrations: [react()],
-  vite: {
-    optimizeDeps: {
-      include: ['react', 'react-dom/client', '@react-three/fiber', '@react-three/drei']
-    }
-  }
-});
+export default defineConfig({});

@@ -7,11 +7,15 @@ import '../styles/global.css';
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="preload" as="image" href="/images/hero-studio.webp" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23D96B27'/%3E%3C/svg%3E" />
   <title>Syahir Mohamad Ramdhan — Software Engineer</title>
   <meta name="description" content="AI systems, retrieval and automation projects by Syahir Mohamad Ramdhan in Bandung, Indonesia." />
 </head>
 <body>
   <slot />
-  <script>import '../scripts/scrollEngine';</script>
+  <script>
+    import '../scripts/scrollEngine';
+    import '../scripts/spatialMotion';
+  </script>
 </body>
 </html>
