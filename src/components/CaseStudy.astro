@@ -2,9 +2,11 @@
 import { projectNumber, type Flagship } from '../data/projects';
 import { hasFigure } from '../data/assets';
 import ProjectFigure from './ProjectFigure.astro';
+import CompareSlider from './CompareSlider.astro';
 interface Props { project: Flagship }
 const { project } = Astro.props;
 const images = project.figures.filter(f => f.kind === 'image' && hasFigure(f));
+const pair = project.figures.find(f => f.kind === 'comparison' && hasFigure(f));
 ---
 <article class="case-study">
   <div class="case-heading">
@@ -24,6 +26,7 @@ const images = project.figures.filter(f => f.kind === 'image' && hasFigure(f));
     <h2>Architecture &amp; approach</h2>
     <div>
       {project.approach.map(step => <p>{step}</p>)}
+      {pair && <figure><CompareSlider pair={pair} /><figcaption>{pair.caption}</figcaption></figure>}
       {images.slice(1).map(f => (
         <figure>
           <img src={f.src} width={f.width} height={f.height} alt={f.alt} loading="lazy" />

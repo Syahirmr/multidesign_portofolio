@@ -13,7 +13,7 @@
 
 ### Home · `src/pages/index.astro`
 
-**Stage 2B · Visual trailer.** Give visuals 70–80% of the homepage composition. Keep methodology and long-form evidence on the five case pages. A single light, grain-textured Scene Bridge Curtain sweeps across the Hero exit (portrait ≤1.2×), interlude and reel entrance. Use compositor transforms, opacity and clip-path on the shared ticker. No additional canvas.
+**Stage 3 · Continuous Camera Journey.** Keep 70–80% visual emphasis. On desktop one 580svh track (480svh travel) carries the portrait, Workbench and five projects. Use the first 40% for a ≤1.2× dive, Android WebP crossfade, light veil and interlude. Suspend WebGL from the first scroll input until return. Use transforms and opacity, with no additional canvas.
 
 Compose `Layout.astro`, skip link, `Header.astro` with `NavMenu.astro`, the following sections and `ContactModal.astro`. Preserve four primary targets in the header and Hero switcher: `#hero` (brand), `#workbench`, `#projects`, `#contact`. Support direct links to secondary anchors without expanding the navigation. Keep sticky-header offsets, browser history, visible focus and native anchor fallbacks.
 
@@ -21,7 +21,7 @@ Compose `Layout.astro`, skip link, `Header.astro` with `NavMenu.astro`, the foll
 | --- | --- |
 | `Hero.astro` · `#hero` | Name, positioning, subcopy, “View selected work” to `#projects`, approved portrait and Reveal Android control. Strongest motion moment. |
 | `Capabilities.astro` · `#workbench` | One viewport, one statement of ≤12 words and three separating field pills. |
-| `Projects.astro` + `ProjectRow.astro` · `#projects` | Pinned full-viewport showreel (100svh on a 500svh track), five clickable rail stops. Real media occupies 70–75% of the stage. Title, ≤10-word hook, one scoped metric and View case. Slide 03 uses a dimension-validated COCO comparison. Stack cards ≤768px, with reduced motion or without JS. |
+| `Projects.astro` + `ProjectRow.astro` · `#projects` | Use the final 60% of the camera track. Place clickable rail stops at 46%, 58%, 70%, 82% and 94%. Real media occupies 70–75% of the stage. Title, ≤10-word hook, one scoped metric and View case. Slide 03 uses a dimension-validated COCO comparison. Stack cards ≤768px, with reduced motion or without JS. |
 | `Archive.astro` · `#archive` | Compact editorial ledger with five indexed rows and floating previews for available media. Play video on request only. |
 | `About.astro` + `Journey.astro` · `#about` | One compact profile line. Hide Journey until approved documentary photos exist. |
 | `Credentials.astro` · `#credentials` | Native disclosure groups: AI & Data (5), Security & Systems (2), Software Engineering (1). Use all eight validated titles, issuers and years exactly as listed. No scanned certificates, private emails, personal IDs or invented verification URLs. |
@@ -30,6 +30,8 @@ Compose `Layout.astro`, skip link, `Header.astro` with `NavMenu.astro`, the foll
 ### Case studies · `src/pages/work/[slug].astro`
 
 Generate exactly five pages through `getStaticPaths()` over flagship records only. Compose shared `Layout.astro`, `Header.astro` with home-prefixed anchors, `CaseStudy.astro`, `ProjectFigure.astro`, `CaseNav.astro` and footer. Give each a unique title, description and canonical URL. Support direct entry, Back, `/#projects` and next case in order, ending at Contact. Load Hero assets and home chapter scripts only on Home.
+
+Enhance ordinary case links on Home with a native modal FLIP sheet. Fetch only the selected static route, import its article and case navigation, and delegate range input. Stop Lenis while the dialog scrolls independently. Trap focus and preserve Home scroll, focus and title across Next, Close, Escape and browser history. Keep direct links, reloads and fetch fallback on static routes.
 
 Open with problem, year, category and one scoped result. Follow with an annotated artifact, architecture and key decision, evaluation method and baseline, limitations, stack and verified links. Document roles only where confirmed. Provide units, denominators and test conditions in readable HTML.
 
@@ -76,7 +78,7 @@ Ten PNGs are staged in `raw-assets/projects/` (3 TIRAI, 3 COCO, 2 n8n, 2 Diabete
 
 - Pure static Astro, TypeScript, Lenis, GSAP ScrollTrigger, nanostores and the existing standalone WebGL2 Hero. No Three.js, React or Remotion runtime. One Lenis instance with automatic rAF disabled, one GSAP ticker with `lagSmoothing(0)`, scroll-driven ScrollTrigger updates. Scope home motion to Home. Case navigation must work without JavaScript.
 - Keep the approved condensation wipe, shared alpha, organic refraction, orange rim, resting reveal and healing. Stop draws when settled, detach after 500 ms of stability and suspend immediately offscreen (exclude sticky header) or when hidden. Wake on pointer enter/move, resize, visible re-entry or Reveal Android. Preserve static fallback.
-- Separate portrait, watermark and copy on scroll. Recede outgoing scenes to 0.92× and rotateX(2.5deg) while the next scene wipes in with shallow parallax. No per-frame layout, animated shadows, ease-in entrances or scale-from-zero.
+- Separate portrait, watermark and copy. Limit each crossover to 25% of the interval. Scale the outgoing visual to 0.92× and bring the next from 1.06× with opposing horizontal metric motion. Animate at most two projects. Resolve wheel direction with ScrollTrigger.snapDirectional and let Lenis alone settle for 320 ms. Cancel on further wheel, touch, keyboard or pointer input. Keep the ledger and Contact free. Disable pin and snap on mobile, short windows and reduced motion. Avoid forced layout.
 - `spatialMotion.ts` owns tilt (1100px perspective, ±4° maximum), fixed-gradient sheen translated by `--mx/--my`, subtle figure/metric depth and ≤6px CTA pull. Use `1 - exp(-lambda * dt)` damping. Batch reads before writes. Detach motion callbacks at rest even under stationary hover. Reset on exit, blur, hidden tab, offscreen intersection or changed preference.
 - **Cursor:** retain the native pointer. Use one small, non-interactive ink label offset 14px, clamped inside the viewport, with 120–150 ms opacity feedback. “View case ↗” over linked figures, “Compare ↔” over the slider, “Play ▶” over the poster only. Hide during drag or playback. No tilt over interactive media. Keep controls outside case links, with visible actions and keyboard focus.
 - Require hover, fine pointer, width above 650px and no reduced motion for hover effects. Ignore touch events on hybrids. Under reduced motion use immediate native navigation, still figures and manual playback. A labeled range input supports arrow keys and horizontal touch drag while retaining vertical page scroll. Clip the overlaid V2 prediction without resizing layout.

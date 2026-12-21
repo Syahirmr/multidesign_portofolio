@@ -7,15 +7,12 @@ const { pair } = Astro.props;
   <img src={pair.src} width={pair.width} height={pair.height} alt="Grayscale input" loading="lazy" />
   <img src={pair.compareSrc} width={pair.width} height={pair.height} alt="V2 color prediction" loading="lazy" />
   <span aria-hidden="true">↔</span>
-  <input type="range" min="0" max="100" value="50" aria-label="Grayscale input versus predicted color" />
+  <input type="range" min="0" max="100" value="50" aria-label="Grayscale input versus predicted color" aria-valuetext="50% grayscale" />
 </div>
 <script>
-  for (const input of document.querySelectorAll<HTMLInputElement>('.compare input')) {
-    const update = () => {
-      input.parentElement!.style.setProperty('--split', input.value + '%');
-      input.setAttribute('aria-valuetext', input.value + '% grayscale');
-    };
-    input.addEventListener('input', update);
-    update();
-  }
+  document.addEventListener('input', ({ target }) => {
+    if (!(target instanceof HTMLInputElement) || !target.matches('.compare input')) return;
+    target.parentElement!.style.setProperty('--split', target.value + '%');
+    target.setAttribute('aria-valuetext', target.value + '% grayscale');
+  });
 </script>

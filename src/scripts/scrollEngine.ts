@@ -1,3 +1,4 @@
+import { mountSheet } from './caseSheet';
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 import { gsap } from 'gsap';
@@ -8,7 +9,11 @@ gsap.registerPlugin(ScrollTrigger);
 gsap.ticker.lagSmoothing(0);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const lenis = new Lenis({ autoRaf: false, smoothWheel: !reduced.matches });
-lenis.on('scroll', ScrollTrigger.update);
+const sheet = document.querySelector<HTMLDialogElement>('#case-sheet')!;
+lenis.on('scroll', () => {
+  // stop/start emit synthetic scroll events while changing overflow. Don't read geometry then.
+  if (!lenis.isStopped && !sheet.open) ScrollTrigger.update();
+});
 
 // Advance only during smooth scroll. The GSAP wake-up tick can run synchronously.
 let running = false;
@@ -54,111 +59,194 @@ activeChapter.subscribe(index => {
   }
 });
 
-function sync() {
-  const y = window.scrollY + 1;
+function sync(trigger: ScrollTrigger) {
+  const y = trigger.progress * trigger.end + 1;
   activeChapter.set(y >= starts[3] ? 3 : y >= starts[2] ? 2 : y >= starts[1] ? 1 : 0);
 }
-ScrollTrigger.create({
-  start: 0, end: 'max', onUpdate: sync,
-  onRefresh() {
-    const offset = header.offsetHeight;
-    starts = sections.map(section => section.getBoundingClientRect().top + window.scrollY - offset);
-    starts[3] = Math.min(starts[3], ScrollTrigger.maxScroll(window));
-    sync();
-  },
-});
+const track = document.querySelector<HTMLElement>('.camera-track')!;
+const projects = sections[2];
+const slides = Array.from(projects.querySelectorAll<HTMLElement>('.project'));
+const stops = projects.querySelectorAll<HTMLAnchorElement>('.stops a');
+const numbers = projects.querySelectorAll<HTMLElement>('.index b');
+const points = slides.map((_, i) => 0.46 + 0.12 * i);
+const directional = ScrollTrigger.snapDirectional(points);
+const ease = (t: number) => 1 - (1 - t) ** 3;
+let camera: ScrollTrigger | undefined;
+let snapping = false, timer = 0, direction = 0;
 
+function cancelSnap() {
+  clearTimeout(timer);
+  direction = 0;
+  if (snapping) {
+    snapping = false;
+    lenis.scrollTo(window.scrollY, { immediate: true, force: true });
+  }
+}
+function settle() {
+  if (!camera || !direction || lenis.isStopped || reduced.matches) return;
+  // Read Lenis' destination once. Waiting for every inertia frame adds almost a second.
+  const p = lenis.targetScroll / camera.end;
+  const sign = direction;
+  direction = 0;
+  if (camera.progress < 0.4 || camera.progress >= 1 || p <= 0.4 || p >= 1 ||
+      (sign < 0 && p <= points[0]) || (sign > 0 && p >= points.at(-1)!)) return;
+
+  // Let one normal wheel notch advance, but absorb small touchpad drift.
+  const nearest = points.reduce((a, b) => Math.abs(a - p) <= Math.abs(b - p) ? a : b);
+  const distance = Math.abs(p - nearest);
+  if (distance < 0.002) return;
+  const dest = distance > 0.02 ? directional(p, sign) : nearest;
+  prime();
+  snapping = true;
+  lenis.scrollTo(Math.round(dest * camera.end), {
+    duration: 0.32, easing: ease, lock: false, onComplete: () => { snapping = false; },
+  });
+  wake();
+}
+window.addEventListener('wheel', event => {
+  cancelSnap();
+  if (!camera || lenis.isStopped || event.ctrlKey || event.composedPath().some(el =>
+    el instanceof HTMLElement && el.hasAttribute('data-lenis-prevent'))) return;
+  direction = Math.sign(event.deltaY);
+  if (direction) timer = window.setTimeout(settle, 150);
+}, { capture: true, passive: true });
+window.addEventListener('blur', cancelSnap);
+for (const event of ['touchstart', 'pointerdown', 'keydown']) {
+  window.addEventListener(event, cancelSnap, { capture: true, passive: true });
+}
+
+const progress = (p: number, a: number, b: number) => Math.max(0, Math.min(1, (p - a) / (b - a)));
 const motion = gsap.matchMedia();
-const track = document.querySelector<HTMLElement>('#projects')!;
-const slides = Array.from(track.querySelectorAll<HTMLElement>('.project'));
-const stops = track.querySelectorAll<HTMLAnchorElement>('.stops a');
-const counter = track.querySelector('.rail b')!;
-let reel: ScrollTrigger | undefined;
-
-motion.add('(prefers-reduced-motion: no-preference) and (min-height: 541px)', () => {
-  const exit = gsap.timeline({
-    defaults: { ease: 'none', duration: 1, force3D: true },
-    scrollTrigger: {
-      trigger: '.hero-track', start: () => 'top ' + header.offsetHeight,
-      end: 'bottom top', scrub: true,
-    },
-  });
-  exit.to('.portrait', { scale: 1.2, xPercent: 3, yPercent: 2 }, 0)
-    .to('.watermark', { yPercent: 32, scale: 0.88, opacity: 0 }, 0)
-    .to('.hero-title', { yPercent: -28, opacity: 0 }, 0);
-
-  const bridge = gsap.timeline({
-    defaults: { ease: 'none' },
-    scrollTrigger: { trigger: '#workbench', start: 'top bottom', end: 'bottom top', scrub: true,
-      invalidateOnRefresh: true },
-  });
-  bridge.fromTo('.curtain', { yPercent: 84, autoAlpha: 1 },
-    { yPercent: 0, duration: 0.78 }, 0)
-    .to('.curtain', { yPercent: -84, duration: 1 }, 1)
-    .from('#craft', { yPercent: 32, opacity: 0.1, duration: 0.64 }, 0.12)
-    .from('.fields', { y: 32, opacity: 0, duration: 0.46 }, 0.34)
-    .to('.fields li', {
-      x: i => (i - 1) * innerWidth * 0.18, y: i => i === 1 ? -32 : 24,
-      opacity: 0, duration: 0.55,
-    }, 1.02)
-    .to('#craft', { yPercent: -20, opacity: 0, duration: 0.48 }, 1.05);
-});
-
-// CSS owns the sticky viewport. ScrollTrigger drives only the layers inside it.
-// Each scene occupies one unit, with the wipe centered on its boundary.
 motion.add('(min-width: 769px) and (min-height: 541px) and (prefers-reduced-motion: no-preference)', () => {
   track.classList.add('is-pinned');
-  let current = -1;
-  function activate(progress: number) {
-    const active = Math.min(slides.length - 1, Math.floor(progress * slides.length));
-    if (current === active) return;
-    current = active;
-    counter.textContent = String(active + 1).padStart(2, '0');
-    slides.forEach((slide, i) => {
-      slide.inert = i !== active;
-      if (i === active) stops[i].setAttribute('aria-current', 'step');
-      else stops[i].removeAttribute('aria-current');
-    });
-    track.dispatchEvent(new Event('scenechange'));
+  const find = (s: string) => track.querySelector<HTMLElement>(s)!;
+  const hero = find('.hero-track'), portrait = find('.portrait'), title = find('.hero-title');
+  const watermark = find('.watermark'), veil = find('.curtain'), bench = sections[1];
+  const fields = track.querySelectorAll<HTMLElement>('.fields li');
+  const [human, android] = track.querySelectorAll<HTMLImageElement>('.portrait-depth img');
+  const reveal = find('.portrait-reveal');
+  const frames = slides.map(slide => ({
+    stage: slide.querySelector<HTMLElement>('.stage')!,
+    copy: slide.querySelector<HTMLElement>('.project-copy')!,
+    metric: slide.querySelector<HTMLElement>('.result')!,
+  }));
+  let current = -2;
+  const styled = new Set<HTMLElement>();
+  function place(node: HTMLElement, opacity: number, x = 0, scale = 1, y = 0) {
+    styled.add(node);
+    node.style.opacity = String(opacity);
+    node.style.transform = 'translate3d(' + x + '%, ' + y + '%, 0) scale(' + scale + ')';
   }
-  const sequence = gsap.timeline({ defaults: { ease: 'none' } });
-  sequence.to({}, { duration: slides.length }, 0);
-  slides.forEach((slide, i) => {
-    if (!i) return;
-    const start = i - 0.3;
-    const previous = slides[i - 1];
-    const stage = slide.querySelector('.stage')!;
-    sequence.to(previous.querySelector('.stage')!, {
-      transformPerspective: 1100, scale: 0.92, rotationX: 2.5, autoAlpha: 0, duration: 0.6,
-    }, start)
-      .to(previous.querySelector('.project-copy')!, { y: -20, autoAlpha: 0, duration: 0.27 }, start)
-      .fromTo(stage, { clipPath: 'inset(100% 0% 0% 0%)', scale: 1.04 },
-        { clipPath: 'inset(0% 0% 0% 0%)', scale: 1, duration: 0.6 }, start)
-      .from(stage.firstElementChild!, { yPercent: 8, duration: 0.6 }, start)
-      .from(slide.querySelector('.project-copy')!, { y: 24, autoAlpha: 0, duration: 0.32 }, i - 0.02);
-  });
-  reel = ScrollTrigger.create({
-    trigger: track, start: 'top top', end: 'bottom bottom', animation: sequence, scrub: true,
-    onUpdate: self => activate(self.progress), onRefresh: self => activate(self.progress),
-  });
-  activate(reel.progress);
+  function visible(node: HTMLElement, show: boolean) {
+    styled.add(node);
+    const value = show ? 'visible' : 'hidden';
+    if (node.style.visibility !== value) {
+      node.style.visibility = value;
+      if (node === projects || node === hero) node.style.opacity = show ? '1' : '0';
+    }
+  }
+
+  function render({ progress: p }: ScrollTrigger) {
+    const dive = progress(p, 0, 0.265);
+    const cover = progress(p, 0.15, 0.225);
+    const enter = progress(p, 0.37, 0.425);
+    const index = p < 0.38 ? -1 : Math.min(4, Math.max(0, Math.floor((p - 0.4) / 0.12)));
+    if (current !== index) {
+      current = index;
+      hero.inert = p >= 0.38;
+      projects.inert = index < 0;
+      slides.forEach((slide, i) => {
+        slide.inert = i !== index;
+        numbers[i].style.visibility = i === Math.max(index, 0) ? 'visible' : 'hidden';
+        if (i === index) stops[i].setAttribute('aria-current', 'step');
+        else stops[i].removeAttribute('aria-current');
+      });
+      projects.dispatchEvent(new Event('scenechange'));
+    }
+    visible(hero, cover < 1);
+    visible(bench, p > 0.22 && p < 0.37);
+    visible(veil, cover > 0 && enter < 1);
+    visible(projects, enter > 0);
+    if (cover < 1) {
+      const mix = reveal.getAttribute('aria-pressed') === 'true' ? 1 : progress(p, 0.025, 0.175);
+      human.style.opacity = p ? String(1 - mix) : '';
+      android.style.opacity = p ? String(mix) : '';
+      place(portrait, 1, -9 * dive, 1 + dive * 0.2, dive * 2);
+      place(watermark, 1 - dive, 6 * dive, 1 - dive * 0.12, -22 * dive);
+      place(title, 1 - progress(p, 0.025, 0.15), -10 * dive, 1, -15 * dive);
+    }
+    if (enter < 1 && cover > 0) {
+      const intro = progress(p, 0.22, 0.275);
+      const split = progress(p, 0.33, 0.37);
+      place(veil, cover * (1 - enter), 8 * (1 - cover - enter));
+      place(bench, intro * (1 - split), 0, 0.94 + intro * 0.06 + split * 0.08, 6 * (1 - intro - split));
+      fields.forEach((field, i) => place(field, 1 - split, (i - 1) * split * 90));
+    }
+    // Only adjacent surfaces move. Inactive images keep their layout boxes and lose their layers.
+    slides.forEach((slide, i) => {
+      const offset = p - points[i];
+      const inside = enter > 0 && (i === 0 || offset >= -0.075) && (i === 4 || offset <= 0.075);
+      if (!inside) {
+        if (slide.classList.contains('in-frame')) {
+          slide.classList.remove('in-frame');
+          for (const part of Object.values(frames[i])) part.removeAttribute('style');
+        }
+        return;
+      }
+      if (!slide.classList.contains('in-frame')) slide.classList.add('in-frame');
+      const incoming = i === 0 ? enter : progress(offset, -0.075, -0.045);
+      const outgoing = i === 4 ? 0 : progress(offset, 0.045, 0.075);
+      const z = 1 - incoming - outgoing;
+      const { stage, copy, metric } = frames[i];
+      const alpha = i === 0 ? incoming : progress(incoming, 0.32, 1);
+      place(stage, alpha * (1 - progress(outgoing, 0, 0.68)), 9 * z, 1 + z * (z > 0 ? 0.06 : 0.08));
+      place(copy, Math.max(0, 1 - 2 * Math.abs(z)), -12 * z);
+      place(metric, 1, -9 * z);
+    });
+  }
+
+  camera = ScrollTrigger.create({ start: 0, end: () => track.offsetHeight + header.offsetHeight - innerHeight,
+    onUpdate: render, onRefresh: render });
+  render(camera);
   return () => {
+    cancelSnap();
+    camera = undefined;
     track.classList.remove('is-pinned');
-    slides.forEach(slide => slide.inert = false);
-    reel = undefined;
+    hero.inert = projects.inert = false;
+    slides.forEach(slide => {
+      slide.inert = false;
+      slide.classList.remove('in-frame');
+    });
+    styled.forEach(el => el.removeAttribute('style'));
+    human.style.opacity = android.style.opacity = '';
   };
+});
+
+ScrollTrigger.create({
+  start: 0, end: 'max', onUpdate: sync,
+  onRefresh(self) {
+    const offset = header.offsetHeight;
+    starts = sections.map(section => section.getBoundingClientRect().top + window.scrollY - offset);
+    if (camera) {
+      starts[0] = 0;
+      starts[1] = camera.end * 0.23;
+      starts[2] = camera.end * 0.38;
+    }
+    starts[3] = Math.min(starts[3], ScrollTrigger.maxScroll(window));
+    sync(self);
+  },
 });
 
 function go(target: HTMLElement, immediate = reduced.matches) {
   const scene = slides.indexOf(target);
   let top = window.scrollY + target.getBoundingClientRect().top - header.offsetHeight;
   if (target === sections[0]) top = 0;
-  if (reel && (target === track || scene >= 0)) {
-    top = reel.start + (scene < 0 ? 0 : (scene + 0.5) / slides.length * (reel.end - reel.start));
+  if (camera && (target === projects || scene >= 0 || target === sections[1])) {
+    top = camera.end * (target === sections[1] ? 0.305 : points[Math.max(0, scene)]);
   }
   if (!immediate) prime();
   lenis.scrollTo(Math.max(0, Math.round(top)), {
-    immediate, duration: 1.05, easing: t => 1 - (1 - t) ** 4, onComplete: sync,
+    immediate, duration: 1.05, easing: t => 1 - (1 - t) ** 4,
   });
   if (!immediate) wake();
 }
@@ -170,6 +258,7 @@ document.addEventListener('click', event => {
   const target = document.getElementById(link.hash.slice(1));
   if (!target) return;
   event.preventDefault();
+  cancelSnap();
   if (location.hash !== link.hash) history.pushState(null, '', link.hash);
   if (target.id === 'main') target.focus({ preventScroll: true });
   go(target);
@@ -186,3 +275,4 @@ lenis.resize();
 ScrollTrigger.refresh();
 const initial = document.getElementById(location.hash.slice(1));
 if (initial) go(initial, true);
+mountSheet(lenis, cancelSnap, () => go(sections[3]));

@@ -14,10 +14,14 @@ import ContactModal from '../components/ContactModal.astro';
   <a class="skip-link" href="#main">Skip to content</a>
   <Header />
   <main id="main" tabindex="-1">
-    <div class="hero-track"><Hero /></div>
-    <div class="curtain" aria-hidden="true"></div>
-    <Capabilities />
-    <Projects />
+    <div class="camera-track">
+      <div class="camera">
+        <div class="hero-track"><Hero /></div>
+        <div class="curtain" aria-hidden="true"></div>
+        <Capabilities />
+        <Projects />
+      </div>
+    </div>
     <div class="ledger">
       <Archive />
       <About />
@@ -26,6 +30,13 @@ import ContactModal from '../components/ContactModal.astro';
   </main>
   <Footer />
   <ContactModal />
+  <dialog id="case-sheet" aria-modal="true" aria-label="Project case study" data-lenis-prevent>
+    <div class="sheet-bar">
+      <span class="eyebrow"></span>
+      <button class="close-sheet" type="button">Close ×</button>
+    </div>
+    <div class="sheet-content"></div>
+  </dialog>
   <span class="context-cursor" aria-hidden="true"></span>
   <script>
     import '../scripts/scrollEngine';

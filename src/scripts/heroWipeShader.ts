@@ -265,6 +265,45 @@ export function mountHeroWipe(hero: HTMLElement) {
   let selected = false, active = false;
   let targetX = 0, targetY = 0, trailTime = 0;
   let idleSince = 0;
+  let diving = false;
+
+  // Stop before Lenis advances its first frame, including an unfinished hover trail.
+  function dive(next: boolean) {
+    if (diving === next || reduced.matches && next) return;
+    diving = next;
+    layer.toggleAttribute('data-dive', next);
+    if (next) {
+      pause();
+      active = false;
+      state.strength = state.vx = state.vy = trailTime = 0;
+      state.wave = Number(selected);
+      dirty = true;
+    } else wake();
+  }
+  // A native wheel step can land at zero briefly before the first smoothed step.
+  // Resume only after the top has stayed stationary, never on that intermediate sample.
+  let resume = 0;
+  function confirmTop() {
+    clearTimeout(resume);
+    resume = window.setTimeout(() => {
+      if (window.scrollY === 0) dive(false);
+    }, 64);
+  }
+  window.addEventListener('wheel', e => {
+    if (e.deltaY > 0 && !e.ctrlKey && !diving && !document.querySelector('dialog[open]')) {
+      dive(true);
+      confirmTop();
+    }
+  }, { capture: true, passive: true, signal });
+  function syncDive() {
+    clearTimeout(resume);
+    if (reduced.matches) dive(false);
+    else if (window.scrollY > 0) dive(true);
+    else if (diving) confirmTop();
+  }
+  window.addEventListener('scroll', syncDive, { passive: true, signal });
+  reduced.addEventListener('change', syncDive, { signal });
+  syncDive();
 
   function pause() {
     if (running) gsap.ticker.remove(tick);
@@ -272,6 +311,7 @@ export function mountHeroWipe(hero: HTMLElement) {
   }
 
   function wake() {
+    if (diving) return pause();
     idleSince = 0;
     if (!renderer) {
       layer.toggleAttribute('data-revealed', ready && (selected || active));
@@ -312,7 +352,7 @@ export function mountHeroWipe(hero: HTMLElement) {
   }
 
   function tick(_time: number, deltaMs: number) {
-    if (!renderer || document.hidden || !visible) return pause();
+    if (diving || !renderer || document.hidden || !visible) return pause();
     // Keep the last composite intact during the quiet window. No GPU work.
     if (idleSince) {
       if (performance.now() - idleSince >= 500) pause();
@@ -361,7 +401,7 @@ export function mountHeroWipe(hero: HTMLElement) {
   }
 
   function point(event: PointerEvent) {
-    if (!event.isPrimary || selected || (event.pointerType === 'touch' && !event.buttons)) return;
+    if (diving || !event.isPrimary || selected || (event.pointerType === 'touch' && !event.buttons)) return;
     const rect = layer.getBoundingClientRect();
     targetX = (event.clientX - rect.left) / rect.width;
     targetY = 1 - (event.clientY - rect.top) / rect.height;
@@ -432,6 +472,7 @@ export function mountHeroWipe(hero: HTMLElement) {
 
   return function dispose() {
     controller.abort();
+    clearTimeout(resume);
     headerResize.disconnect();
     intersection?.disconnect();
     resize.disconnect();

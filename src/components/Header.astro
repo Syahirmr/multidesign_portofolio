@@ -12,7 +12,8 @@ import NavMenu from './NavMenu.astro';
   const date = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', year: 'numeric' });
   function tick() {
     const now = new Date();
-    target.textContent = time.format(now) + ' — ' + date.format(now) + ' WIB';
+    const label = time.format(now) + ' — ' + date.format(now) + ' WIB';
+    if (target.textContent !== label) target.textContent = label;
   }
   tick();
   setInterval(tick, 15000);

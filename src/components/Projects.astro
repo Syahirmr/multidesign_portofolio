@@ -5,7 +5,7 @@ import ProjectRow from './ProjectRow.astro';
 <section id="projects" aria-label="Selected work">
   <div class="reel">
     <nav class="rail" aria-label="Select project">
-      <div class="eyebrow"><b>01</b> / {projectNumber(flagships.length - 1)}</div>
+      <div class="eyebrow"><span class="index">{flagships.map((_, i) => <b>{projectNumber(i)}</b>)}</span> / {projectNumber(flagships.length - 1)}</div>
       <div class="stops">
         {flagships.map((project, index) => (
           <a href={'#' + project.slug} aria-label={project.title} title={project.title}
