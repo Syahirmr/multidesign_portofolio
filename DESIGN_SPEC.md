@@ -1,38 +1,88 @@
-﻿# DESIGN_SPEC.md — Syahir Mohamad Ramdhan Portfolio (Spatial 3D Editorial — 120fps)
+# Syahir Mohamad Ramdhan — Portfolio design specification
 
-## 1. Identity, Language & Audience
-- Owner: Syahir Mohamad Ramdhan (Informatics Engineering, Bandung, Indonesia)
-- Positioning: Software Engineer — AI/RAG Systems & Workflow Automation
-- Audience: Tech Recruiters / Engineering Managers (primary) & Freelance / Gumroad Buyers (secondary)
-- Links: GitHub (`https://github.com/Syahirmr`), Gumroad (`https://stackwithhere.gumroad.com`)
-- Language: Full Concise Technical English ONLY (`lang="en"`).
-- Clock: 24-hour WIB (`Asia/Jakarta`, `HH:mm — DD MMM YYYY WIB`) via `Intl.DateTimeFormat`.
+**Approved blueprint for implementation.** Use `raw-assets/_content-pack.md` as the verified source for case copy, links, metrics and credential metadata. Use `PORTFOLIO_INVENTORY.md` for provenance. Keep both documents and all raw assets private. Paths below describe the intended build.
 
-## 2. Core Architecture & Performance Contract (120fps / Silent Fan)
-- Stack: Pure Astro + TypeScript + Lenis + GSAP ScrollTrigger + `nanostores` (ZERO Three.js, ZERO React runtime).
-- Target Bundle: Ultra-light static output ready for free Vercel deploy (zero Vite >500 kB chunk warnings).
-- Unified Daylight Editorial Palette (single continuous atmosphere, NO dark mode toggle):
-  * Surface: `#D8D8D6` | Elevated Card: `#F4F4F2` | Subtle Border: `rgba(20, 20, 19, 0.10)`
-  * Primary Ink: `#141413` | Muted Ink: `#575753` | Technical Accent: `#D96B27`
-- Compositor-Only Motion Law:
-  * Animate ONLY `transform` (`translate3d`, `scale`, `rotateX`, `rotateY`) and `opacity`/`clip-path`. Never animate layout properties (`top`, `left`, `width`, `height`, `box-shadow` per frame).
-  * Frame-rate independent spring/damping physics (works identically at 60Hz, 120Hz, and 144Hz).
-  * All hover-dependent 3D tilt, specular lighting, and magnetic pulls MUST be guarded by `@media (hover: hover) and (pointer: fine)` and disabled cleanly on touch devices & `prefers-reduced-motion: reduce`.
+## 1. Identity and art direction
 
-## 3. Chapter Choreography & Spatial Depth (No Heavy PBR Models)
-- **01 — Hero (`#hero`):**
-  * Keep approved WebGL2 Condensation Glass Wipe shader (`hero-studio.webp` -> `hero-android.webp`, resting reveal + organic healing).
-  * **CRITICAL Auto-Sleep Idle:** Stop `requestAnimationFrame` completely (0% GPU) whenever pointer is stationary > 500ms AND trail/mask values settle to epsilon, OR when `#hero` is offscreen (`IntersectionObserver`) / tab hidden. Wake instantaneously on `pointermove` / `pointerenter` / `resize` / mobile reveal wave.
-  * **Scroll Exit (Z-Depth Parallax):** Pure compositor Z-depth separation on scroll — portrait scales smoothly (max `1.22x`) while giant `SYAHIR` watermark and left editorial copy separate along depth planes with Lenis + GSAP ScrollTrigger.
-- **02 — Craft & Capabilities (`#workbench`):**
-  * Clean editorial engineering breakdown (AI/RAG Systems, Workflow Automation, Mobile & Full-Stack) with crisp typographic reveal (`clip-path` / `translate3d` scrubbed or eased via `emil-design-eng` principles — NO generic pulsing dots or AI slop cards).
-- **03 — Selected Work (`#projects` — Scalable to 10+ Projects):**
-  * Data-driven from `src/data/projects.ts` (start with 3 real projects: `SiagaBanjir`, `n8n Production Guardrails`, `Gawean`; adding projects 4–10 requires only appending to `projects.ts`).
-  * **Spatial 3D Interactive Cards:** Each project stage uses CSS 3D perspective (`perspective(1100px)`, `transform-style: preserve-3d`), damped cursor `rotateX`/`rotateY` tilt (subtle, ~5–7 deg max so text stays razor-sharp), moving studio **cursor specular highlight** (`radial-gradient` driven by CSS vars `--mx`/`--my` updated via rAF ONLY while hovered), and layered `translateZ` depth between visual preview and floating metric chips.
-  * **Real UI Screenshot Slot (`imageSrc?: string`):** If `/images/projects/<slug>.webp` exists, display it inside the tilted frame; if omitted, render a clean, project-authentic architectural UI preview (e.g., RAG citation interface for SiagaBanjir, node flow schematic for n8n, mobile task card for Gawean — NEVER hardware/floodplain models or black Remotion modal popups).
-  * **Scroll Depth Pacing:** Smooth GSAP ScrollTrigger Z-depth entrance & subtle scale/perspective settle per project row (no static dead holds, no abrupt color cuts).
-- **04 — Contact (`#contact`):**
-  * Calm editorial sign-off with subtle magnetic CTA buttons (GitHub, Gumroad, Email/Contact modal).
+- **Software Engineer — AI Systems & Privacy** · Informatics Engineering · Bandung, Indonesia. Prioritize technical recruiters and engineering managers, followed by freelance clients and product buyers.
+- Hero subcopy: “I evaluate retrieval systems, build full-stack applications with applied cryptography, and automate production workflows.” Use concise technical English throughout (`lang="en"`). Retain the 24-hour WIB clock via `Intl.DateTimeFormat`, `Asia/Jakarta`, `HH:mm — DD MMM YYYY WIB`.
+- Continuous Daylight Editorial surface `#D8D8D6`, primary ink `#141413`, muted ink `#575753`, elevated figures `#F4F4F2`, hairlines `rgba(20,20,19,0.10)`. Reserve `#D96B27` for rim, active rules, comparison handle and punctuation. Keep small text in ink.
+- Existing sans and monospace stack. Align titles, captions and dividers on 12 columns with 5vw gutters, collapsing to four columns and 20px gutters on phones. Limit prose to 65ch. Use whitespace between chapters and thin rules within lists. No repeated card shells, tag clouds, dark interludes, neon gradients, pulsing dots, counters or preview modals.
 
-## 4. Anti-AI-Slop Hard Bans
-- ZERO purple/cyan gradients, ZERO neon bloom, ZERO pulsing status dots, ZERO `ease-in` enter animations, ZERO `scale(0)` pop-ins, ZERO hover-scale spam on every element, ZERO Watch Preview black modal.
+## 2. Routes and components
+
+### Home · `src/pages/index.astro`
+
+Compose `Layout.astro`, skip link, `Header.astro` with `NavMenu.astro`, the following sections and `ContactModal.astro`. Preserve four primary targets in the header and Hero switcher: `#hero` (brand), `#workbench`, `#projects`, `#contact`. Support direct links to secondary anchors without expanding the navigation. Keep sticky-header offsets, browser history, visible focus and native anchor fallbacks.
+
+| Component and anchor | Reading order and action |
+| --- | --- |
+| `Hero.astro` · `#hero` | Name, positioning, subcopy, “View selected work” to `#projects`, approved portrait and Reveal Android control. Strongest motion moment. |
+| `Capabilities.astro` · `#workbench` | Four compact ruled rows: Evaluated AI & Retrieval, Privacy & Full-Stack, Applied ML, Workflow Automation. Link each decision to a real project. No pinned pause. |
+| `Projects.astro` + `ProjectRow.astro` · `#projects` | Five articles with slug IDs. Open wide with SiagaBanjir, then TIRAI with an annotated figure, full-width COCO comparison, Agentic Campus with reversed composition, compact n8n workflow. One decision, one lead result and a visible case link per article. Stack copy before media on mobile. |
+| `Archive.astro` · `#archive` | Five indexed rows: Diabetes Early Risk Prediction (XAI), RUMAHWANGIARA, Katalog AZLAN v2, DocIntegrity, Tactile Motion Lab. Year, domain, one sentence and verified links. Inline disclosure for figures or `MotionClip.astro`. No new case routes. Keep Gawean out of both lists pending audit. |
+| `About.astro` + `Journey.astro` · `#about` | Short first-person career note and 4–6 natural documentary photos. One campus scene, a candid portrait and paired moments from study or work. Preserve natural color. Caption each with location and a factual memory. Stack in chronological order on mobile. No stock substitutes. |
+| `Credentials.astro` · `#credentials` | Native disclosure groups: AI & Data (5), Security & Systems (2), Software Engineering (1). Use all eight validated titles, issuers and years exactly as listed. No scanned certificates, private emails, personal IDs or invented verification URLs. |
+| `Footer.astro` · `#contact` | Quiet sign-off with Contact, [GitHub](https://github.com/Syahirmr), [Gumroad](https://stackwithhere.gumroad.com) and Back to top. Keep the accessible contact dialog. Share optional `ResumeLink.astro` between About and Contact. |
+
+### Case studies · `src/pages/work/[slug].astro`
+
+Generate exactly five pages through `getStaticPaths()` over flagship records only. Compose shared `Layout.astro`, `Header.astro` with home-prefixed anchors, `CaseStudy.astro`, `ProjectFigure.astro`, `CaseNav.astro` and footer. Give each a unique title, description and canonical URL. Support direct entry, Back, `/#projects` and next case in order, ending at Contact. Load Hero assets and home chapter scripts only on Home.
+
+Open with problem, year, category and one scoped result. Follow with an annotated artifact, architecture and key decision, evaluation method and baseline, limitations, stack and verified links. Document roles only where confirmed. Provide units, denominators and test conditions in readable HTML.
+
+| Route and title | Lead evidence | Include in the case |
+| --- | --- | --- |
+| `/work/siagabanjir` · SiagaBanjir | 91.3% Gold Hit@4 on 21/23 retrieval-eligible questions | Separate 21/24 overall from the 30-question suite. Explain evidence gating, over-blocking and separate EV-50 results. GitHub and demo. |
+| `/work/tirai` · TIRAI | 26/26 live API security and access-control scenarios passed | Purpose-bound access, unit isolation, tamper-evident logs and prototype limits including simulated donations. Live demo only. |
+| `/work/coco-colorization` · COCO Colorization | PSNR 23.49 → 24.48 dB on 2,000 held-out images | Grayscale input vs V2 prediction, three-stage ablation, ambiguous colors and occasional bleeding. GitHub only. |
+| `/work/agentic-campus` · Agentic Campus | 87.50% ±4.47% five-fold classifier accuracy on 200 labeled entries | Separate classification from novelty review over 1,136 abstracts. Explain duplicates and missing time metadata. GitHub and external video. |
+| `/work/n8n-guardrails` · n8n Production Guardrails | Live Gmail-to-Sheets run confirmed duplicate skipping and error logging | Retry behavior, required credentials and automatic-run limits. No measured savings or sales claims. Free Starter repository and Gumroad product link. |
+
+### Build-time data contracts · `src/data/`
+
+- `projects.ts` exports chapters and ordered records. Common fields: `slug, tier, order, title, year, category, summary, stack[], links[{label,url}], role?, imageSrc?, imageAlt?, figures[]`. Use `flagship` or `archive`. Flagships require `problem, approach[], leadResult, evaluation[], limitations[]`. Each result has `label, value, context, baseline?`. Each figure has `kind, src, alt, caption, width, height, compareSrc?, poster?`. Resolve reusable components by media kind. The same data drives list order, routes and case navigation.
+- `credentials.ts` holds `id, title, issuer, year, category, verificationUrl?`. Use internal slugs as IDs. Derive group counts from records.
+- `journey.ts` holds `id, order, src, width, height, alt, location, caption, date?`. Omit unavailable entries and hide the photo block when empty.
+- Validate unique slugs, required alt text, figure pairs and destinations during build. Keep full records in Astro frontmatter. Send only rendered markup and necessary interaction hooks to the browser.
+
+## 3. Production assets
+
+Ten PNGs are staged in `raw-assets/projects/` (3 TIRAI, 3 COCO, 2 n8n, 2 Diabetes XAI). Export approved derivatives offline. Check rights, consent and redaction, strip metadata and exclude private records, inbox details and client secrets. Never publish the raw folder.
+
+**Project map.** Sources are relative to `raw-assets/projects/`. Outputs are relative to `public/images/projects/`, listed in matching order. New UI captures target 1600×900 (16:9), WebP ≤180 kB each. Retain 1280×720 originals at 16:9, ≤140 kB each. Preserve chart and diagram ratios, up to 2000px wide and ≤220 kB each. Keep labels legible. Never stretch or upscale.
+
+| Staged source or pending capture | Exact production names |
+| --- | --- |
+| `01-siagabanjir/` · pending baseline vs RAG, citations, emergency override | `siagabanjir.webp`, `siagabanjir-citations.webp`, `siagabanjir-safety.webp` |
+| `02-tirai/` · `fig1_architecture.png`, `fig2_crypto_flow.png`, `fig3_benchmark_latency.png` | `tirai-architecture.webp`, `tirai-crypto-flow.webp`, `tirai-latency.webp` |
+| `02-tirai/` · pending dashboard, Singkap, access timeline, auditor status | `tirai.webp`, `tirai-singkap.webp`, `tirai-timeline.webp`, `tirai-audit.webp` |
+| `03-coco-colorization/` · `streamlit_demo_clean.png`, `loss_curves_clean.png`, `comparison_grid_clean.png` | `coco-colorization.webp` (1902:909, ≤180 kB), `coco-loss.webp` (1352:472), `coco-ablation.webp` (1650:2661, ≤350 kB, case only) |
+| `04-agentic-campus/` · pending input guard, similarity and saturation, verified proposals from the app or demo frames | `agentic-campus.webp`, `agentic-campus-similarity.webp`, `agentic-campus-proposals.webp` |
+| `05-n8n-guardrails/` · `cover.png`, `post-slide-idempotency.png`, pending live routing and error log | `n8n-guardrails.webp`, `n8n-idempotency.webp`, `n8n-execution.webp`, `n8n-error-log.webp` |
+| `tier2-archive/` · `screenshot_landing.png`, `screenshot_result.png` | `diabetes-xai.webp`, `diabetes-xai-result.webp` |
+| Optional archive captures · storefront, catalog, document verification | `rumahwangiara.webp`, `azlan-v2.webp`, `docintegrity.webp` |
+
+- **Loading:** reserve intrinsic dimensions and lazy-load below the fold. Preload only the studio portrait on Home. Preserve `public/images/hero-studio.webp` and `public/images/hero-android.webp`. For missing captures use an available diagram, a clearly labeled schematic based on the content pack or text alone. No mock screenshots presented as evidence.
+- **COCO pair pending:** plan an offline `scripts/prepare-coco-pair.mjs` step. Prefer exporting grayscale input and V2 prediction from the same `samples/tes*.jpg` via the existing inference workflow. Alternatively crop the labeled input and V2 cells from the same row of the five-column grid, excluding gutters and titles. The 1650px grid allows at most 330px per cell before margins. Use that fallback only for a small inset. Never substitute ground truth for a prediction.
+- Apply the same square crop coordinates to both aligned frames. Export `public/images/projects/coco-bw.webp` and `public/images/projects/coco-color.webp` at 1:1, ideally 960×960, ≤150 kB each. Verify equal dimensions and landmark alignment. Mount `CompareSlider.astro` only when both pass. Otherwise use the static demo.
+- **Journey:** reserve `public/images/journey/01-campus.webp`, `02-portrait.webp`, `03-collaboration.webp`, `04-workspace.webp`, optionally `05-field.webp` and `06-milestone.webp` in the same folder. These are intended slots. Confirm stories against real photos. Target 3:2 landscapes at 1440×960 ≤170 kB or 4:5 portraits at 960×1200 ≤140 kB.
+- **Motion Lab:** trim the 30.45 MB `promo01-final.mp4` offline to 6–10 seconds. Export `public/media/tactile-motion-lab.mp4` (9:16, 720×1280, H.264, 24–30 fps, no audio, fast start, aim ≤2 MB, hard cap 3 MB) and `public/media/tactile-motion-lab-poster.webp` (same ratio, ≤90 kB). Load on explicit Play only. Use muted inline playback with pause/replay controls. Pause offscreen or when hidden. No player runtime. Remove legacy `public/videos/` only during implementation after confirming it remains empty.
+- **Optional CV:** check `public/resume/Syahir-Mohamad-Ramdhan-CV.pdf` at build time. If present, show “View CV (PDF)” in About and Contact linking to `/resume/Syahir-Mohamad-Ramdhan-CV.pdf`. Aim ≤1 MB. Otherwise omit both links entirely. Rebuild after adding or removing the public PDF.
+
+## 4. Motion and delivery contract
+
+- Pure static Astro, TypeScript, Lenis, GSAP ScrollTrigger, nanostores and the existing standalone WebGL2 Hero. No Three.js, React or Remotion runtime. One Lenis instance with automatic rAF disabled, one GSAP ticker with `lagSmoothing(0)`, scroll-driven ScrollTrigger updates. Scope home motion to Home. Case navigation must work without JavaScript.
+- Keep the approved condensation wipe, shared alpha, organic refraction, orange rim, resting reveal and healing. Stop draws when settled, detach after 500 ms of stability and suspend immediately offscreen (exclude sticky header) or when hidden. Wake on pointer enter/move, resize, visible re-entry or Reveal Android. Preserve static fallback.
+- Separate portrait (maximum 1.22×), SYAHIR watermark and copy on scroll. Reveal workbench text with a short mask. Settle project figures from 0.97× and 24px downward offset. Animate only transform, opacity and simple clip-path. No per-frame layout, animated shadows, ease-in entrances or scale-from-zero.
+- `spatialMotion.ts` owns tilt (1100px perspective, ±4° maximum), fixed-gradient sheen translated by `--mx/--my`, subtle figure/metric depth and ≤6px CTA pull. Use `1 - exp(-lambda * dt)` damping. Batch reads before writes. Detach motion callbacks at rest even under stationary hover. Reset on exit, blur, hidden tab, offscreen intersection or changed preference.
+- **Cursor:** retain the native pointer. Use one small, non-interactive ink label offset 14px, clamped inside the viewport, with 120–150 ms opacity feedback. “View case ↗” over linked figures, “Compare ↔” over the slider, “Play ▶” over the poster only. Hide during drag or playback. No tilt over interactive media. Keep controls outside case links, with visible actions and keyboard focus.
+- Require hover, fine pointer, width above 650px and no reduced motion for hover effects. Ignore touch events on hybrids. Under reduced motion use immediate native navigation, still figures and manual playback. A labeled range input supports arrow keys and horizontal touch drag while retaining vertical page scroll. Clip the overlaid V2 prediction without resizing layout.
+- **Budget:** ≤65 kB gzip total initial JavaScript per route including shared and inline scripts. Prior Home baseline ≈55.94 kB gzip for external scripts. Measure total before allocating headroom. Zero Vite chunk warnings above 500 kB. No initial video or PDF transfer. Target 120 fps (8.33 ms/frame) on capable hardware. Verify with frame traces and draw counts.
+- **Hosting:** one portable static Astro build via `npm run build`, output `dist` for Vercel or Cloudflare Pages. Set canonical origin per deployment. Use generated HTML and normal asset URLs. No SPA rewrite, server functions, SSR adapter or provider-specific image service. Check commercial-use eligibility before selecting a free hosting plan.
+
+## 5. Execution and acceptance
+
+1. **Data and routes.** Create typed records, shared layout, home sections and five cases. Verify 5 flagship / 5 archive / 8 credentials, direct URLs, links, Back and absent-media/CV fallbacks. Measure initial JS on Home and cases.
+2. **Assets and motion.** Prepare approved derivatives, validate COCO alignment and Motion Lab size, wire optional photos and CV. Reuse the ticker for depth and cursor. Verify zero idle draws, no offscreen playback and clean touch/reduced-motion behavior. Recheck the 65 kB ceiling.
+3. **Release audit.** Require build exit 0. Test 1440×900, 1280×720 and 390×844, keyboard, touch, reduced motion, deep links, resize, hidden tabs and network requests. Require zero console errors/warnings, broken assets or horizontal overflow. Profile on a physical 120 Hz device when available and flag unverified targets. Check both static hosting targets. Installs, deployment and commits require separate approval.
