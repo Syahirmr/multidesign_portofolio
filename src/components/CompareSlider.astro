@@ -1,0 +1,21 @@
+---
+import type { Figure } from '../data/projects';
+interface Props { pair: Figure }
+const { pair } = Astro.props;
+---
+<div class="compare" data-cursor="Compare ↔">
+  <img src={pair.src} width={pair.width} height={pair.height} alt="Grayscale input" loading="lazy" />
+  <img src={pair.compareSrc} width={pair.width} height={pair.height} alt="V2 color prediction" loading="lazy" />
+  <span aria-hidden="true">↔</span>
+  <input type="range" min="0" max="100" value="50" aria-label="Grayscale input versus predicted color" />
+</div>
+<script>
+  for (const input of document.querySelectorAll<HTMLInputElement>('.compare input')) {
+    const update = () => {
+      input.parentElement!.style.setProperty('--split', input.value + '%');
+      input.setAttribute('aria-valuetext', input.value + '% grayscale');
+    };
+    input.addEventListener('input', update);
+    update();
+  }
+</script>

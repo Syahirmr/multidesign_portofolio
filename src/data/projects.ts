@@ -38,7 +38,7 @@ interface Project {
 
 export interface Flagship extends Project {
   tier: 'flagship';
-  layout: 'wide' | 'split' | 'spread' | 'reverse' | 'compact';
+  reel: { hook: string; label: string; value?: string };
   graphic: Graphic;
   leadResult: Result;
   problem: string;
@@ -59,7 +59,8 @@ const image = (file: string, alt: string, caption: string, width = 1600, height 
 export const flagships: Flagship[] = [
   {
     tier: 'flagship', order: 1, year: 2026, slug: 'siagabanjir', title: 'SiagaBanjir',
-    category: 'Retrieval & LLM safety', layout: 'wide',
+    category: 'Retrieval & LLM safety',
+    reel: { hook: 'Flood guidance with citations.', label: 'Gold Hit@4' },
     summary: 'A flood preparedness chatbot for Indonesia. I added an evidence threshold so the assistant can decline questions its sources cannot answer.',
     leadResult: { label: 'Retrieval Gold Hit@4', value: '91.3%', context: 'The expected passage appeared in the first four results for 21 of 23 eligible questions.' },
     graphic: { kind: 'count', hits: 21, total: 23 },
@@ -89,7 +90,8 @@ export const flagships: Flagship[] = [
   },
   {
     tier: 'flagship', order: 2, year: 2026, slug: 'tirai', title: 'TIRAI',
-    category: 'Privacy & full-stack', layout: 'split',
+    category: 'Privacy & full-stack',
+    reel: { hook: 'Encrypted aid records.', label: 'API checks passed' },
     summary: 'A ZISWAF platform that encrypts beneficiary records in the browser. Staff must record a reason before reading a protected record.',
     leadResult: { label: 'Live API scenarios passed', value: '26/26', context: 'Security and role-based access checks included cross-unit isolation, CSRF rejection and deletion.' },
     graphic: { kind: 'count', hits: 26, total: 26 },
@@ -119,7 +121,8 @@ export const flagships: Flagship[] = [
   },
   {
     tier: 'flagship', order: 3, year: 2026, slug: 'coco-colorization', title: 'COCO Colorization',
-    category: 'Computer vision', layout: 'spread',
+    category: 'Computer vision',
+    reel: { hook: 'Color from grayscale.', label: 'PSNR' },
     summary: 'I changed the training pipeline before changing the network to measure how much color a U-Net could recover from grayscale images.',
     leadResult: { label: 'Peak signal-to-noise ratio', baseline: '23.49 dB', value: '24.48 dB', context: 'V2 gained 0.99 dB on 2,000 held-out COCO 2017 images.' },
     graphic: { kind: 'bars', title: 'Colorfulness score', series: [['Baseline', 11.39], ['Clean U-Net', 19.92], ['ResNet34-UNet', 22.23], ['Ground truth', 41.23]] },
@@ -149,7 +152,8 @@ export const flagships: Flagship[] = [
   },
   {
     tier: 'flagship', order: 4, year: 2026, slug: 'agentic-campus', title: 'Agentic Campus',
-    category: 'Agentic AI & NLP', layout: 'reverse',
+    category: 'Agentic AI & NLP',
+    reel: { hook: 'Screen thesis proposals.', label: 'Classifier accuracy' },
     summary: 'A thesis advisor checks proposed topics against 1,136 Indonesian computer science abstracts and revises titles that overlap with existing work.',
     leadResult: { label: 'Classifier accuracy', value: '87.50%', context: '±4.47% across five stratified folds on 200 labeled entries.' },
     graphic: { kind: 'flow', steps: ['Input guard', 'Topic audit', 'Proposals', 'Verification'] },
@@ -178,7 +182,8 @@ export const flagships: Flagship[] = [
   },
   {
     tier: 'flagship', order: 5, year: 2026, slug: 'n8n-guardrails', title: 'n8n Production Guardrails',
-    category: 'Workflow automation', layout: 'compact',
+    category: 'Workflow automation',
+    reel: { hook: 'Skip duplicates.', value: '100%', label: 'CSV alignment' },
     summary: 'A Gmail-to-Sheets automation kit checks message IDs before writing rows and sends failed runs to a shared error log.',
     leadResult: { label: 'Live workflow test', value: 'Duplicates skipped', context: 'A live n8n run verified duplicate routing and writes to the Error_Logs sheet.' },
     graphic: { kind: 'flow', steps: ['Gmail', 'ID lookup', 'Skip or write'] },

@@ -5,7 +5,7 @@
 ## 1. Identity and art direction
 
 - **Software Engineer — AI Systems & Privacy** · Informatics Engineering · Bandung, Indonesia. Prioritize technical recruiters and engineering managers, followed by freelance clients and product buyers.
-- Hero subcopy: “I evaluate retrieval systems, build full-stack applications with applied cryptography, and automate production workflows.” Use concise technical English throughout (`lang="en"`). Retain the 24-hour WIB clock via `Intl.DateTimeFormat`, `Asia/Jakarta`, `HH:mm — DD MMM YYYY WIB`.
+- Keep the Hero concise. Use technical English throughout (`lang="en"`). Retain the 24-hour WIB clock via `Intl.DateTimeFormat`, `Asia/Jakarta`, `HH:mm — DD MMM YYYY WIB`.
 - Continuous Daylight Editorial surface `#D8D8D6`, primary ink `#141413`, muted ink `#575753`, elevated figures `#F4F4F2`, hairlines `rgba(20,20,19,0.10)`. Reserve `#D96B27` for rim, active rules, comparison handle and punctuation. Keep small text in ink.
 - Existing sans and monospace stack. Align titles, captions and dividers on 12 columns with 5vw gutters, collapsing to four columns and 20px gutters on phones. Limit prose to 65ch. Use whitespace between chapters and thin rules within lists. No repeated card shells, tag clouds, dark interludes, neon gradients, pulsing dots, counters or preview modals.
 
@@ -13,15 +13,17 @@
 
 ### Home · `src/pages/index.astro`
 
+**Stage 2B · Visual trailer.** Give visuals 70–80% of the homepage composition. Keep methodology and long-form evidence on the five case pages. A single light, grain-textured Scene Bridge Curtain sweeps across the Hero exit (portrait ≤1.2×), interlude and reel entrance. Use compositor transforms, opacity and clip-path on the shared ticker. No additional canvas.
+
 Compose `Layout.astro`, skip link, `Header.astro` with `NavMenu.astro`, the following sections and `ContactModal.astro`. Preserve four primary targets in the header and Hero switcher: `#hero` (brand), `#workbench`, `#projects`, `#contact`. Support direct links to secondary anchors without expanding the navigation. Keep sticky-header offsets, browser history, visible focus and native anchor fallbacks.
 
 | Component and anchor | Reading order and action |
 | --- | --- |
 | `Hero.astro` · `#hero` | Name, positioning, subcopy, “View selected work” to `#projects`, approved portrait and Reveal Android control. Strongest motion moment. |
-| `Capabilities.astro` · `#workbench` | Four compact ruled rows: Evaluated AI & Retrieval, Privacy & Full-Stack, Applied ML, Workflow Automation. Link each decision to a real project. No pinned pause. |
-| `Projects.astro` + `ProjectRow.astro` · `#projects` | Five articles with slug IDs. Open wide with SiagaBanjir, then TIRAI with an annotated figure, full-width COCO comparison, Agentic Campus with reversed composition, compact n8n workflow. One decision, one lead result and a visible case link per article. Stack copy before media on mobile. |
-| `Archive.astro` · `#archive` | Five indexed rows: Diabetes Early Risk Prediction (XAI), RUMAHWANGIARA, Katalog AZLAN v2, DocIntegrity, Tactile Motion Lab. Year, domain, one sentence and verified links. Inline disclosure for figures or `MotionClip.astro`. No new case routes. Keep Gawean out of both lists pending audit. |
-| `About.astro` + `Journey.astro` · `#about` | Short first-person career note and 4–6 natural documentary photos. One campus scene, a candid portrait and paired moments from study or work. Preserve natural color. Caption each with location and a factual memory. Stack in chronological order on mobile. No stock substitutes. |
+| `Capabilities.astro` · `#workbench` | One viewport, one statement of ≤12 words and three separating field pills. |
+| `Projects.astro` + `ProjectRow.astro` · `#projects` | Pinned full-viewport showreel (100svh on a 500svh track), five clickable rail stops. Real media occupies 70–75% of the stage. Title, ≤10-word hook, one scoped metric and View case. Slide 03 uses a dimension-validated COCO comparison. Stack cards ≤768px, with reduced motion or without JS. |
+| `Archive.astro` · `#archive` | Compact editorial ledger with five indexed rows and floating previews for available media. Play video on request only. |
+| `About.astro` + `Journey.astro` · `#about` | One compact profile line. Hide Journey until approved documentary photos exist. |
 | `Credentials.astro` · `#credentials` | Native disclosure groups: AI & Data (5), Security & Systems (2), Software Engineering (1). Use all eight validated titles, issuers and years exactly as listed. No scanned certificates, private emails, personal IDs or invented verification URLs. |
 | `Footer.astro` · `#contact` | Quiet sign-off with Contact, [GitHub](https://github.com/Syahirmr), [Gumroad](https://stackwithhere.gumroad.com) and Back to top. Keep the accessible contact dialog. Share optional `ResumeLink.astro` between About and Contact. |
 
@@ -74,7 +76,7 @@ Ten PNGs are staged in `raw-assets/projects/` (3 TIRAI, 3 COCO, 2 n8n, 2 Diabete
 
 - Pure static Astro, TypeScript, Lenis, GSAP ScrollTrigger, nanostores and the existing standalone WebGL2 Hero. No Three.js, React or Remotion runtime. One Lenis instance with automatic rAF disabled, one GSAP ticker with `lagSmoothing(0)`, scroll-driven ScrollTrigger updates. Scope home motion to Home. Case navigation must work without JavaScript.
 - Keep the approved condensation wipe, shared alpha, organic refraction, orange rim, resting reveal and healing. Stop draws when settled, detach after 500 ms of stability and suspend immediately offscreen (exclude sticky header) or when hidden. Wake on pointer enter/move, resize, visible re-entry or Reveal Android. Preserve static fallback.
-- Separate portrait (maximum 1.22×), SYAHIR watermark and copy on scroll. Reveal workbench text with a short mask. Settle project figures from 0.97× and 24px downward offset. Animate only transform, opacity and simple clip-path. No per-frame layout, animated shadows, ease-in entrances or scale-from-zero.
+- Separate portrait, watermark and copy on scroll. Recede outgoing scenes to 0.92× and rotateX(2.5deg) while the next scene wipes in with shallow parallax. No per-frame layout, animated shadows, ease-in entrances or scale-from-zero.
 - `spatialMotion.ts` owns tilt (1100px perspective, ±4° maximum), fixed-gradient sheen translated by `--mx/--my`, subtle figure/metric depth and ≤6px CTA pull. Use `1 - exp(-lambda * dt)` damping. Batch reads before writes. Detach motion callbacks at rest even under stationary hover. Reset on exit, blur, hidden tab, offscreen intersection or changed preference.
 - **Cursor:** retain the native pointer. Use one small, non-interactive ink label offset 14px, clamped inside the viewport, with 120–150 ms opacity feedback. “View case ↗” over linked figures, “Compare ↔” over the slider, “Play ▶” over the poster only. Hide during drag or playback. No tilt over interactive media. Keep controls outside case links, with visible actions and keyboard focus.
 - Require hover, fine pointer, width above 650px and no reduced motion for hover effects. Ignore touch events on hybrids. Under reduced motion use immediate native navigation, still figures and manual playback. A labeled range input supports arrow keys and horizontal touch drag while retaining vertical page scroll. Clip the overlaid V2 prediction without resizing layout.

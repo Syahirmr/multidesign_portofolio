@@ -15,14 +15,18 @@ import ContactModal from '../components/ContactModal.astro';
   <Header />
   <main id="main" tabindex="-1">
     <div class="hero-track"><Hero /></div>
+    <div class="curtain" aria-hidden="true"></div>
     <Capabilities />
     <Projects />
-    <Archive />
-    <About />
-    <Credentials />
+    <div class="ledger">
+      <Archive />
+      <About />
+      <Credentials />
+    </div>
   </main>
   <Footer />
   <ContactModal />
+  <span class="context-cursor" aria-hidden="true"></span>
   <script>
     import '../scripts/scrollEngine';
     import '../scripts/spatialMotion';

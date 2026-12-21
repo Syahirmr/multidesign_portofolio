@@ -1,24 +1,8 @@
----
-const disciplines = [
-  ['Evaluated AI & retrieval', 'I test whether the right passage appears in the first four results and check each citation against the source.', 'siagabanjir'],
-  ['Privacy & full-stack', 'I encrypt sensitive records in the browser and log why staff open them.', 'tirai'],
-  ['Applied ML', 'I isolate changes to data preparation and model architecture with a fixed test set.', 'coco-colorization'],
-  ['Workflow automation', 'I check for duplicate messages before writing to a spreadsheet and keep failed records available for review.', 'n8n-guardrails'],
-];
----
-<section id="workbench" class="chapter" aria-labelledby="craft">
-  <div class="section-heading">
-    <p class="eyebrow">02 / Workbench</p>
-    <h2 id="craft">Capabilities<span>.</span></h2>
-  </div>
-  {disciplines.map(([title, detail, id], i) => (
-    <div class="discipline">
-      <a href={'#' + id}>
-        <span class="eyebrow">0{i + 1}</span>
-        <h3>{title}</h3>
-        <p>{detail}</p>
-        <span aria-hidden="true">↘</span>
-      </a>
-    </div>
-  ))}
+<section id="workbench" aria-labelledby="craft">
+  <h2 id="craft">I build systems that know<br />when to <em>pause<span>.</span></em></h2>
+  <ul class="fields">
+    <li>AI / RAG</li>
+    <li>Privacy &amp; Crypto</li>
+    <li>Automation</li>
+  </ul>
 </section>

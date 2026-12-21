@@ -1,29 +1,50 @@
 ---
-import { archive, projectNumber } from '../data/projects';
+import { archive } from '../data/projects';
 import { hasFigure } from '../data/assets';
 ---
-<section class="chapter inset" id="archive" aria-labelledby="archive-title">
-  <div class="section-heading">
-    <p class="eyebrow">03a / More work</p>
-    <h2 id="archive-title">Archive<span>.</span></h2>
-  </div>
+<section id="archive" aria-labelledby="archive-title">
+  <h2 id="archive-title">Archive<span>.</span></h2>
   {archive.map(project => {
-    const images = project.figures.filter(f => f.kind === 'image' && hasFigure(f));
+    const media = project.figures.find(hasFigure);
+    const video = media?.kind === 'video';
+    const url = project.links[0]?.url;
+    const Tag = video ? 'button' : url ? 'a' : 'div';
     return (
-      <article class="archive-row">
-        <span class="eyebrow">{projectNumber(project.order - 1)} / {project.year}</span>
-        <div><h3>{project.title}</h3><p class="eyebrow">{project.category}</p></div>
-        <div>
-          <p>{project.summary}</p>
-          {images.length > 0 && (
-            <details>
-              <summary>Project images</summary>
-              {images.map(f => <img src={f.src} width={f.width} height={f.height} alt={f.alt} loading="lazy" />)}
-            </details>
-          )}
-        </div>
-        {project.links.map(link => <a class="text-link" href={link.url}>{link.label} ↗</a>)}
-      </article>
+      <div class="entry">
+        <Tag class="archive-row" href={url} data-cursor={video ? 'Play ▶' : undefined}
+          aria-expanded={video ? 'false' : undefined} aria-controls={video ? project.slug : undefined}>
+          <span>{project.year}</span>
+          <strong>{project.title}</strong>
+          <span>{project.category}</span>
+          <span>{video ? 'Play ▶' : url ? 'GitHub ↗' : ''}</span>
+          {media && <img class:list={['peek', { portraitClip: video }]}
+            src={video ? media.poster : media.src} width={media.width} height={media.height}
+            loading="lazy" alt="" />}
+        </Tag>
+        {video && <video id={project.slug} hidden muted playsinline controls preload="none"
+          data-src={media.src} poster={media.poster} width={media.width} height={media.height}
+          aria-label={media.alt}></video>}
+      </div>
     );
   })}
 </section>
+<script>
+  for (const clip of document.querySelectorAll<HTMLVideoElement>('#archive video')) {
+    const button = clip.previousElementSibling as HTMLButtonElement;
+    button.addEventListener('click', () => {
+      const open = clip.hidden;
+      clip.hidden = !open;
+      button.setAttribute('aria-expanded', String(open));
+      button.querySelector('span:last-of-type')!.textContent = open ? 'Close ×' : 'Play ▶';
+      if (open) {
+        if (!clip.src) clip.src = clip.dataset.src!;
+        clip.play().catch(() => { /* Native controls remain available. */ });
+      } else clip.pause();
+      clip.dispatchEvent(new Event('toggle', { bubbles: true }));
+    });
+    new IntersectionObserver(entries => {
+      if (!entries[entries.length - 1].isIntersecting) clip.pause();
+    }).observe(clip);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) clip.pause(); });
+  }
+</script>

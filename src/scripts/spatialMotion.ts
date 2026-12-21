@@ -1,15 +1,69 @@
 import { gsap } from 'gsap';
 
 const desktop = gsap.matchMedia();
-desktop.add('(hover: hover) and (pointer: fine) and (min-width: 651px) and (prefers-reduced-motion: no-preference)', () => {
+desktop.add('(hover: hover) and (pointer: fine) and (min-width: 769px) and (prefers-reduced-motion: no-preference)', () => {
   const controller = new AbortController();
   const { signal } = controller;
   const resets = new Map<Element, () => void>();
   const observer = new IntersectionObserver(entries => {
     for (const entry of entries) {
-      if (!entry.intersectionRatio) resets.get(entry.target)?.();
+      if (!entry.intersectionRatio) {
+        if (entry.target === owner) hide();
+        resets.get(entry.target)?.();
+      }
     }
   }, { threshold: 0.001 });
+
+  const cursor = document.querySelector<HTMLElement>('.context-cursor')!;
+  let owner: HTMLElement | undefined;
+  let x = 0, y = 0, tx = 0, ty = 0;
+  let following = false;
+  function stopFollowing() {
+    if (following) gsap.ticker.remove(follow);
+    following = false;
+  }
+  function hide() {
+    owner = undefined;
+    cursor.classList.remove('visible');
+    stopFollowing();
+  }
+  function follow(_time: number, delta: number) {
+    const amount = 1 - Math.exp(-30 * Math.min(delta / 1000, 0.05));
+    x += (tx - x) * amount;
+    y += (ty - y) * amount;
+    if (Math.max(Math.abs(tx - x), Math.abs(ty - y)) < 0.1) {
+      x = tx;
+      y = ty;
+      stopFollowing();
+    }
+    cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  }
+  function trackCursor(event: PointerEvent) {
+    const host = event.currentTarget as HTMLElement;
+    if (event.pointerType === 'touch' || event.buttons || document.hidden ||
+        host.matches('[aria-expanded="true"]') || host.closest('[inert]')) return hide();
+    tx = Math.min(innerWidth - 124, event.clientX + 14);
+    ty = Math.min(innerHeight - 52, event.clientY + 14);
+    if (owner !== host) {
+      owner = host;
+      x = tx;
+      y = ty;
+      cursor.textContent = host.dataset.cursor!;
+      cursor.classList.add('visible');
+    }
+    if (!following) {
+      following = true;
+      gsap.ticker.add(follow);
+    }
+  }
+  for (const host of document.querySelectorAll<HTMLElement>('[data-cursor]')) {
+    host.addEventListener('pointerenter', trackCursor, { signal });
+    host.addEventListener('pointermove', trackCursor, { signal });
+    host.addEventListener('pointerleave', hide, { signal });
+    host.addEventListener('pointerdown', hide, { signal });
+    host.addEventListener('pointercancel', hide, { signal });
+    observer.observe(host);
+  }
 
   for (const host of document.querySelectorAll<HTMLElement>('[data-tilt], [data-magnet]')) {
     const surface = host.firstElementChild as HTMLElement;
@@ -67,8 +121,11 @@ desktop.add('(hover: hover) and (pointer: fine) and (min-width: 651px) and (pref
     observer.observe(host);
   }
   function resetAll() {
+    hide();
     resets.forEach(reset => reset());
   }
+  document.getElementById('projects')!.addEventListener('scenechange', resetAll, { signal });
+  window.addEventListener('resize', resetAll, { signal });
   document.addEventListener('visibilitychange', resetAll, { signal });
   window.addEventListener('blur', resetAll, { signal });
   return () => {

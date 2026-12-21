@@ -1,20 +1,30 @@
 ---
-import { casePath, projectNumber, type Flagship } from '../data/projects';
-import ProjectFigure from './ProjectFigure.astro';
+import { casePath, type Flagship } from '../data/projects';
+import { hasFigure } from '../data/assets';
+import CompareSlider from './CompareSlider.astro';
 interface Props { project: Flagship }
 const { project } = Astro.props;
+const { slug, title, reel, figures } = project;
+const href = casePath(project);
+const image = figures.find(f => f.kind === 'image' && hasFigure(f));
+const pair = figures.find(f => f.kind === 'comparison' && hasFigure(f));
+if (reel.hook.trim().split(/\s+/).length > 10) throw new Error('Hook exceeds ten words: ' + slug);
 ---
-<article id={project.slug} class:list={['project', project.layout]}>
+<article id={slug} class="project" aria-labelledby={slug + '-title'}>
   <div class="project-copy">
-    <p class="eyebrow">{projectNumber(project.order - 1)} / {project.category}</p>
-    <h3>{project.title}</h3>
-    <p>{project.summary}</p>
-    <a class="text-link" href={casePath(project)}>View case <span aria-hidden="true">↗</span><span class="sr-only"> for {project.title}</span></a>
+    <h2 id={slug + '-title'}>{title}</h2>
+    <p class="hook">{reel.hook}</p>
+    <p class="result"><strong>{reel.value ?? project.leadResult.value}</strong> <span>{reel.label}</span></p>
+    <a class="text-link" href={href} aria-label={'View case for ' + title}>View case ↗</a>
   </div>
-  <div class="stage" data-tilt>
-    <div class="panel">
-      <ProjectFigure project={project} />
-      <div class="sheen" aria-hidden="true"></div>
-    </div>
+  <div class="stage">
+    {pair ? <CompareSlider pair={pair} /> : image && (
+      <a class="art" href={href} tabindex="-1" data-tilt data-cursor="View case ↗" aria-label={'View case for ' + title}>
+        <div class="panel">
+          <img src={image.src} width={image.width} height={image.height} alt={image.alt} decoding="async" loading="lazy" />
+          <div class="sheen" aria-hidden="true"></div>
+        </div>
+      </a>
+    )}
   </div>
 </article>
