@@ -1,0 +1,13 @@
+---
+import { journey } from '../data/journey';
+import { available } from '../data/assets';
+const photos = journey.filter(photo => available(photo.src)).sort((a, b) => a.order - b.order);
+---
+{photos.length > 0 && <div class="journey">
+  {photos.map(photo => (
+    <figure>
+      <img src={photo.src} width={photo.width} height={photo.height} alt={photo.alt} loading="lazy" />
+      <figcaption><b>{photo.location}</b> · {photo.caption}</figcaption>
+    </figure>
+  ))}
+</div>}

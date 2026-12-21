@@ -4,6 +4,9 @@ import Header from '../components/Header.astro';
 import Hero from '../components/Hero.astro';
 import Capabilities from '../components/Capabilities.astro';
 import Projects from '../components/Projects.astro';
+import Archive from '../components/Archive.astro';
+import About from '../components/About.astro';
+import Credentials from '../components/Credentials.astro';
 import Footer from '../components/Footer.astro';
 import ContactModal from '../components/ContactModal.astro';
 ---
@@ -14,7 +17,14 @@ import ContactModal from '../components/ContactModal.astro';
     <div class="hero-track"><Hero /></div>
     <Capabilities />
     <Projects />
+    <Archive />
+    <About />
+    <Credentials />
   </main>
   <Footer />
   <ContactModal />
+  <script>
+    import '../scripts/scrollEngine';
+    import '../scripts/spatialMotion';
+  </script>
 </Layout>

@@ -2,7 +2,6 @@ import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { chapters } from '../data/projects';
 import { activeChapter } from '../stores/appStore';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -44,12 +43,13 @@ reduced.addEventListener('change', () => {
 });
 
 const header = document.querySelector('header')!;
-const sections = chapters.map(id => document.getElementById(id)!);
-const nav = document.querySelectorAll('nav a');
+const sections = Array.from(document.querySelectorAll<HTMLAnchorElement>('.switcher a'),
+  link => document.getElementById(link.hash.slice(1))!);
+const nav = document.querySelectorAll('.pill a, .switcher a');
 let starts: number[] = [];
 activeChapter.subscribe(index => {
   for (const link of nav) {
-    if (link.getAttribute('href') === '#' + chapters[index]) link.setAttribute('aria-current', 'location');
+    if (link.getAttribute('href') === '#' + sections[index].id) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
   }
 });
@@ -88,7 +88,7 @@ motion.add('(prefers-reduced-motion: no-preference)', () => {
     const project = row.classList.contains('project');
     const content = project ? row.querySelector('.stage')! : row.firstElementChild!;
     gsap.from(content, {
-      y: project ? 48 : 25, scale: project ? 0.94 : 1, opacity: 0.2, ease: 'none',
+      y: 24, scale: project ? 0.97 : 1, opacity: 0.2, ease: 'none',
       scrollTrigger: {
         trigger: row, start: 'clamp(top 97%)', end: 'clamp(top 60%)', scrub: true,
       },
@@ -116,6 +116,13 @@ document.addEventListener('click', event => {
   if (target.id === 'main') target.focus({ preventScroll: true });
   go(target);
 });
+
+document.addEventListener('toggle', event => {
+  if (event.target instanceof HTMLDetailsElement) {
+    lenis.resize();
+    ScrollTrigger.refresh();
+  }
+}, true);
 
 const initial = document.getElementById(location.hash.slice(1));
 if (initial) go(initial, true);

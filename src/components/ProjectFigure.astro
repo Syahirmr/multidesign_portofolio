@@ -1,0 +1,44 @@
+---
+import type { Flagship } from '../data/projects';
+import { hasFigure } from '../data/assets';
+interface Props { project: Flagship }
+const { project } = Astro.props;
+const { graphic, leadResult } = project;
+const visual = project.figures.find(f => f.kind === 'image' && hasFigure(f));
+const max = graphic.kind === 'bars' ? Math.max(...graphic.series.map(([, value]) => value)) : 1;
+---
+<figure class="evidence">
+  {visual ? (
+    <img src={visual.src} width={visual.width} height={visual.height} alt={visual.alt} loading="lazy" decoding="async" />
+  ) : graphic.kind === 'count' ? (
+    <div class="plot">
+      <div class="plot-key eyebrow">
+        <span>{graphic.hits} {graphic.hits === graphic.total ? 'passed' : 'hits'}</span>
+        <span>{graphic.total} total</span>
+      </div>
+      <div class="tally" aria-hidden="true">
+        {Array.from({ length: graphic.total }, (_, i) => <i class:list={{ filled: i < graphic.hits }}></i>)}
+      </div>
+    </div>
+  ) : graphic.kind === 'bars' ? (
+    <div class="plot">
+      <p class="eyebrow">{graphic.title}</p>
+      {graphic.series.map(([label, value]) => (
+        <div class="measure">
+          <span>{label}</span><i style={`--fraction:${value / max}`}></i><b>{value}</b>
+        </div>
+      ))}
+    </div>
+  ) : (
+    <div class="plot">
+      <p class="eyebrow">Workflow schematic</p>
+      <ol class="process">
+        {graphic.steps.map(step => <li>{step}</li>)}
+      </ol>
+    </div>
+  )}
+  <figcaption>
+    <strong class:list={{ phrase: leadResult.value.length > 10 }}>{leadResult.value}</strong>
+    <div><b>{leadResult.label}</b><p>{leadResult.context}</p></div>
+  </figcaption>
+</figure>

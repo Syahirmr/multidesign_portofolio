@@ -1,0 +1,5 @@
+---
+import { available } from '../data/assets';
+const cv = '/resume/Syahir-Mohamad-Ramdhan-CV.pdf';
+---
+{available(cv) && <a class="text-link" href={cv}>View CV (PDF) ↗</a>}

@@ -1,0 +1,12 @@
+---
+import { casePath, type Flagship } from '../data/projects';
+interface Props { next?: Flagship }
+const { next } = Astro.props;
+---
+<nav class="case-nav" aria-label="Case studies">
+  <a class="text-link" href="/#projects">← All projects</a>
+  <a href={next ? casePath(next) : '/#contact'}>
+    <span class="eyebrow">{next ? 'Next case' : 'Contact'}</span>
+    {next?.title ?? 'Get in touch'} →
+  </a>
+</nav>

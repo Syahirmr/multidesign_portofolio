@@ -2,7 +2,7 @@
 import NavMenu from './NavMenu.astro';
 ---
 <header class="site-header">
-  <a class="brand" href="#hero" aria-label="Syahir Ramdhan, home">SR<span>.</span></a>
+  <a class="brand" href={Astro.url.pathname === '/' ? '#hero' : '/#hero'} aria-label="Syahir Ramdhan, home">SR<span>.</span></a>
   <NavMenu />
   <time id="clock" aria-label="Local time in Bandung"></time>
 </header>

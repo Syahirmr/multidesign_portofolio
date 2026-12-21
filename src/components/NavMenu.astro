@@ -1,10 +1,11 @@
 ---
 import { chapters, projectNumber } from '../data/projects';
 const { numbered = false } = Astro.props;
+const prefix = Astro.url.pathname === '/' ? '#' : '/#';
 ---
 <nav class={numbered ? 'switcher' : 'pill'} aria-label={numbered ? 'Chapters' : 'Main'}>
   {chapters.map((key, i) => (numbered || i > 0) && (
-    <a href={'#' + key} aria-label={numbered ? key : undefined}>
+    <a href={prefix + key} aria-label={numbered ? key : undefined}>
       {numbered ? projectNumber(i) : key}
     </a>
   ))}

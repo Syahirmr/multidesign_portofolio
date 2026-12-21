@@ -38,7 +38,7 @@ desktop.add('(hover: hover) and (pointer: fine) and (min-width: 651px) and (pref
         if (!x && !y) return reset();
       }
       if (sheen) {
-        surface.style.transform = `perspective(1100px) rotateX(${-6 * y}deg) rotateY(${6 * x}deg)`;
+        surface.style.transform = `perspective(1100px) rotateX(${-4 * y}deg) rotateY(${4 * x}deg)`;
         sheen.style.setProperty('--mx', 50 * x + '%');
         sheen.style.setProperty('--my', 50 * y + '%');
       } else {
