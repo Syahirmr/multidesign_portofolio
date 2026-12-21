@@ -13,7 +13,7 @@
 
 ### Home · `src/pages/index.astro`
 
-**Stage 3B · Continuous Camera Journey & Editorial Polish.** Keep 70–80% visual emphasis. On desktop one 580svh track (480svh travel) carries the portrait, a 2-beat Story Bridge (`#workbench`) and five projects, keeping Hero + Story Bridge within ~215–221svh (≤225svh) with zero added scroll length. Use the first ~44% for a ≤1.2× dive, Android WebP crossfade, light veil and 2-beat story progression. Suspend WebGL from the first scroll input until return. Use transforms and opacity, with no additional canvas.
+**Spatial stages.** Keep 70–80% visual emphasis. On desktop one 580svh track (480svh travel) carries the portrait, a 2-beat Story Bridge (`#workbench`) and five projects, keeping Hero + Story Bridge within ~215–221svh (≤225svh) with zero added scroll length. Use the first ~44% for a ≤1.2× dive, Android WebP crossfade, light veil and 2-beat story progression. Suspend WebGL from the first scroll input until return. Use transforms and opacity, with no additional canvas.
 
 Compose `Layout.astro`, skip link, `Header.astro` with `NavMenu.astro`, the following sections and `ContactModal.astro`. Preserve four primary targets in the header and Hero switcher: `#hero` (brand), `#workbench`, `#projects`, `#contact`. Support direct links to secondary anchors without expanding the navigation. Keep sticky-header offsets, browser history, visible focus and native anchor fallbacks.
 
@@ -24,16 +24,16 @@ Compose `Layout.astro`, skip link, `Header.astro` with `NavMenu.astro`, the foll
 | `Projects.astro` + `ProjectRow.astro` · `#projects` | Use the final 60% of the camera track. Place clickable rail stops at 46%, 58%, 70%, 82% and 94%. Real media occupies 70–75% of the stage. Title, ≤10-word hook, one scoped metric and View case. Slide 03 uses a dimension-validated COCO comparison. Stack cards ≤768px, with reduced motion or without JS. |
 | `Archive.astro` · `#archive` | Compact editorial ledger with five indexed rows and floating previews for available media. Play video on request only. |
 | `About.astro` + `Journey.astro` · `#about` | One compact profile line. Hide Journey until approved documentary photos exist. |
-| `Credentials.astro` · `#credentials` | Open Typographic Ledger spanning full ledger width (no collapsed accordions): all eight validated records immediately readable as crisp 1-line rows (`Category`, `Title`, `Issuer`, `Year`) with hairline rules and clean mobile reflow. No card shells, scanned certificates, private emails, personal IDs or invented verification URLs. |
+| `Credentials.astro` · `#credentials` | Fan eight real first-page WebPs in perspective. Filter by All, AI & Data, Security or Systems with lazy GSAP Flip. Lift on fine pointer and focus, provide full-size inspection with zoom, pan, Prev, Next, Escape and the complete vault. No PDF payloads, fabricated seals or source filenames. |
 | `Footer.astro` · `#contact` | Quiet sign-off with Contact, [GitHub](https://github.com/Syahirmr), [Gumroad](https://stackwithhere.gumroad.com) and Back to top. Keep the accessible contact dialog. Share optional `ResumeLink.astro` between About and Contact. |
 
 ### Case studies · `src/pages/work/[slug].astro`
 
-Generate exactly five pages through `getStaticPaths()` over flagship records only. Compose shared `Layout.astro`, `Header.astro` with home-prefixed anchors, `CaseStudy.astro`, `ProjectFigure.astro`, `CaseNav.astro` and footer. Give each a unique title, description and canonical URL. Support direct entry, Back, `/#projects` and next case in order, ending at Contact. Load Hero assets and home chapter scripts only on Home.
+Generate exactly five pages through `getStaticPaths()` over flagship records only. Compose shared `Layout.astro`, `Header.astro` with home-prefixed anchors, `CaseStudy.astro`, `CaseNav.astro` within the closing beat and footer. Give each a unique title, description and canonical URL. Support direct entry, Back, `/#projects` and next case in order, ending at Contact. Load Hero assets and home chapter scripts only on Home.
 
 Enhance ordinary case links on Home with a native modal FLIP sheet. Fetch only the selected static route, import its article and case navigation, and delegate range input. Stop Lenis while the dialog scrolls independently. Trap focus and preserve Home scroll, focus and title across Next, Close, Escape and browser history. Keep direct links, reloads and fetch fallback on static routes.
 
-Open with problem, year, category and one scoped result. Follow with an annotated artifact, architecture and key decision, evaluation method and baseline, limitations, stack and verified links. Document roles only where confirmed. Provide units, denominators and test conditions in readable HTML.
+Use plain chapter names and thin progress rails. A top-hinged 1400px perspective panel opens the reel, certificates and case stage. From 900px a stationary viewport including the header holds four scroll-linked scenes with a clickable rail. Start with the artifact, year, category and one scoped result. On smaller screens, without JS or with reduced motion use a vertical reading flow. Follow with an annotated artifact, architecture and key decision, evaluation method and baseline, limitations, stack and verified links. Document roles only where confirmed. Provide units, denominators and test conditions in readable HTML.
 
 | Route and title | Lead evidence | Include in the case |
 | --- | --- | --- |
@@ -46,7 +46,7 @@ Open with problem, year, category and one scoped result. Follow with an annotate
 ### Build-time data contracts · `src/data/`
 
 - `projects.ts` exports chapters and ordered records. Common fields: `slug, tier, order, title, year, category, summary, stack[], links[{label,url}], role?, imageSrc?, imageAlt?, figures[]`. Use `flagship` or `archive`. Flagships require `problem, approach[], leadResult, evaluation[], limitations[]`. Each result has `label, value, context, baseline?`. Each figure has `kind, src, alt, caption, width, height, compareSrc?, poster?`. Resolve reusable components by media kind. The same data drives list order, routes and case navigation.
-- `credentials.ts` holds `id, title, issuer, year, category, verificationUrl?`. Use internal slugs as IDs. Derive group counts from records.
+- `credentials.ts` holds `id, title, issuer, year, category, file, verificationUrl?`. Use internal slugs as IDs. Render only the eight selected originals with `python -B scripts/export-certificates.py`.
 - `journey.ts` holds `id, order, src, width, height, alt, location, caption, date?`. Omit unavailable entries and hide the photo block when empty.
 - Validate unique slugs, required alt text, figure pairs and destinations during build. Keep full records in Astro frontmatter. Send only rendered markup and necessary interaction hooks to the browser.
 
@@ -82,7 +82,7 @@ Ten PNGs are staged in `raw-assets/projects/` (3 TIRAI, 3 COCO, 2 n8n, 2 Diabete
 - `spatialMotion.ts` owns tilt (1100px perspective, ±4° maximum), fixed-gradient sheen translated by `--mx/--my`, subtle figure/metric depth and ≤6px CTA pull. Use `1 - exp(-lambda * dt)` damping. Batch reads before writes. Detach motion callbacks at rest even under stationary hover. Reset on exit, blur, hidden tab, offscreen intersection or changed preference.
 - **Cursor:** retain the native pointer. Use one small, non-interactive ink label offset 14px, clamped inside the viewport, with 120–150 ms opacity feedback. “View case ↗” over linked figures, “Compare ↔” over the slider, “Play ▶” over the poster only. Hide during drag or playback. No tilt over interactive media. Keep controls outside case links, with visible actions and keyboard focus.
 - Require hover, fine pointer, width above 650px and no reduced motion for hover effects. Ignore touch events on hybrids. Under reduced motion use immediate native navigation, still figures and manual playback. A labeled range input supports arrow keys and horizontal touch drag while retaining vertical page scroll. Clip the overlaid V2 prediction without resizing layout.
-- **Budget:** ≤65 kB gzip total initial JavaScript per route including shared and inline scripts. Prior Home baseline ≈55.94 kB gzip for external scripts. Measure total before allocating headroom. Zero Vite chunk warnings above 500 kB. No initial video or PDF transfer. Target 120 fps (8.33 ms/frame) on capable hardware. Verify with frame traces and draw counts.
+- **Budget:** Target ≤70 kB gzip total initial JavaScript per route including shared and inline scripts. Prior Home baseline ≈55.94 kB gzip for external scripts. Measure total before allocating headroom. Zero Vite chunk warnings above 500 kB. No initial video or PDF transfer. Target 120 fps (8.33 ms/frame) on capable hardware. Verify with frame traces and draw counts.
 - **Hosting:** one portable static Astro build via `npm run build`, output `dist` for Vercel or Cloudflare Pages. Set canonical origin per deployment. Use generated HTML and normal asset URLs. No SPA rewrite, server functions, SSR adapter or provider-specific image service. Check commercial-use eligibility before selecting a free hosting plan.
 
 ## 5. Execution and acceptance

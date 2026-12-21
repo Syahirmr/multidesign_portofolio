@@ -1,7 +1,6 @@
 export const chapters = ['hero', 'workbench', 'projects', 'contact'] as const;
 export const github = 'https://github.com/Syahirmr';
 export const gumroad = 'https://stackwithhere.gumroad.com';
-export const projectNumber = (index: number) => String(index + 1).padStart(2, '0');
 
 type Link = { label: string; url: string };
 type Result = { label: string; value: string; context: string; baseline?: string };

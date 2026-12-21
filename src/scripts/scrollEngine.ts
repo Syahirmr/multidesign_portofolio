@@ -67,7 +67,6 @@ const track = document.querySelector<HTMLElement>('.camera-track')!;
 const projects = sections[2];
 const slides = Array.from(projects.querySelectorAll<HTMLElement>('.project'));
 const stops = projects.querySelectorAll<HTMLAnchorElement>('.stops a');
-const numbers = projects.querySelectorAll<HTMLElement>('.index b');
 const points = slides.map((_, i) => 0.46 + 0.12 * i);
 const directional = ScrollTrigger.snapDirectional(points);
 const HOLD_DEADZONE = 0.024;
@@ -123,6 +122,7 @@ motion.add('(min-width: 769px) and (min-height: 541px) and (prefers-reduced-moti
   const find = (s: string) => track.querySelector<HTMLElement>(s)!;
   const hero = find('.hero-track'), portrait = find('.portrait'), title = find('.hero-title');
   const watermark = find('.watermark'), veil = find('.curtain'), bench = sections[1];
+  const lens = find('.reel-lens');
   const identity = find('.identity'), progression = find('.progression'), thesis = find('.thesis');
   const steps = track.querySelectorAll<HTMLElement>('.steps li');
   const [human, android] = track.querySelectorAll<HTMLImageElement>('.portrait-depth img');
@@ -161,7 +161,6 @@ motion.add('(min-width: 769px) and (min-height: 541px) and (prefers-reduced-moti
       projects.inert = index < 0;
       slides.forEach((slide, i) => {
         slide.inert = i !== index;
-        numbers[i].style.visibility = i === Math.max(index, 0) ? 'visible' : 'hidden';
         if (i === index) stops[i].setAttribute('aria-current', 'step');
         else stops[i].removeAttribute('aria-current');
       });
@@ -172,6 +171,13 @@ motion.add('(min-width: 769px) and (min-height: 541px) and (prefers-reduced-moti
     visible(bench, benchOpen);
     visible(veil, cover > 0 && enter < 1);
     visible(projects, enter > 0);
+    const opening = smooth(progress(p, 0.385, 0.451));
+    if (opening > 0 && opening < 1) {
+      const fold = Math.sin(Math.PI * opening);
+      lens.style.opacity = String(fold * 0.96);
+      lens.style.transform = 'perspective(1400px) translateY(' + (fold - 1) * 100 +
+        '%) rotateX(' + (opening - 0.5) * 128 + 'deg)';
+    } else if (lens.style.opacity) lens.removeAttribute('style');
     if (!heroHidden) {
       const mix = reveal.getAttribute('aria-pressed') === 'true' ? 1 : progress(p, 0.02, 0.14);
       human.style.opacity = p ? String(1 - mix) : '';
@@ -234,6 +240,7 @@ motion.add('(min-width: 769px) and (min-height: 541px) and (prefers-reduced-moti
   render(camera);
   return () => {
     cancelSnap();
+    lens.removeAttribute('style');
     camera = undefined;
     track.classList.remove('is-pinned');
     hero.inert = projects.inert = false;

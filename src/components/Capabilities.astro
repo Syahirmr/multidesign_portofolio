@@ -15,11 +15,10 @@ const steps = [
   </div>
   <div class="progression">
     <ol class="steps" aria-label="Engineering journey">
-      {steps.map(({ id, label }, index) => {
+      {steps.map(({ id, label }) => {
         const photo = journey.find(item => item.storyNode === id && available(item.src));
         return (
           <li>
-            <span aria-hidden="true">0{index + 1}</span>
             {photo && <img src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} loading="lazy" />}
             {label}
           </li>

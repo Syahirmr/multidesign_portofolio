@@ -2,7 +2,6 @@
 import Layout from '../../layouts/Layout.astro';
 import Header from '../../components/Header.astro';
 import CaseStudy from '../../components/CaseStudy.astro';
-import CaseNav from '../../components/CaseNav.astro';
 import Footer from '../../components/Footer.astro';
 import ContactModal from '../../components/ContactModal.astro';
 import { flagships } from '../../data/projects';
@@ -19,9 +18,12 @@ const { project, next } = Astro.props;
   <a class="skip-link" href="#main">Skip to content</a>
   <Header />
   <main id="main" tabindex="-1">
-    <CaseStudy project={project} />
-    <CaseNav next={next} />
+    <CaseStudy project={project} next={next} />
   </main>
   <Footer />
   <ContactModal />
+  <script>
+    import { mountStage } from '../../scripts/caseStage';
+    mountStage(document.querySelector<HTMLElement>('.case-study')!);
+  </script>
 </Layout>

@@ -1,6 +1,8 @@
+import { mountStage, closeLens } from './caseStage';
 import type Lenis from 'lenis';
 
 export function mountSheet(lenis: Lenis, cancelSnap: () => void, contact: () => void) {
+  let unmount: (() => void) | undefined;
   const sheet = document.querySelector<HTMLDialogElement>('#case-sheet')!;
   const close = sheet.querySelector('button')!;
   const label = sheet.querySelector<HTMLElement>('.sheet-bar span')!;
@@ -43,12 +45,13 @@ export function mountSheet(lenis: Lenis, cancelSnap: () => void, contact: () => 
     lenis.start();
     setOpen(false);
     document.title = title;
-    content.replaceChildren();
-    history.scrollRestoration = restoration;
+    unmount?.();
     afterPaint(() => {
       if (sheet.open) return;
+      history.scrollRestoration = restoration;
       if (window.scrollY !== y) lenis.scrollTo(y, { immediate: true, force: true });
       source?.focus({ preventScroll: true });
+      content.replaceChildren();
       if (toContact) contact();
       toContact = false;
     });
@@ -62,8 +65,8 @@ export function mountSheet(lenis: Lenis, cancelSnap: () => void, contact: () => 
       if (!response.ok) throw new Error('Case unavailable');
       const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
       if (request.signal.aborted) return;
-      const article = doc.querySelector('main > .case-study');
-      const nav = doc.querySelector('main > .case-nav');
+      const article = doc.querySelector<HTMLElement>('main > .case-study');
+      const nav = article?.querySelector('.case-nav');
       if (!article || !nav) throw new Error('Missing case content');
 
       const opening = !sheet.open;
@@ -82,7 +85,8 @@ export function mountSheet(lenis: Lenis, cancelSnap: () => void, contact: () => 
       if (!opening) sheet.scrollTop = 0;
       if (push) history.pushState({ caseDepth: ++depth }, '', path);
       document.title = doc.title;
-      content.replaceChildren(article, nav);
+      unmount?.();
+      content.replaceChildren(article);
       const name = article.querySelector('h1')!.textContent!.replace(/\.$/, '');
       sheet.setAttribute('aria-label', name);
       label.textContent = name;
@@ -93,6 +97,7 @@ export function mountSheet(lenis: Lenis, cancelSnap: () => void, contact: () => 
         content.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }],
           { duration: 210, easing: 'ease-out' });
       }
+      unmount = mountStage(article, sheet);
       afterPaint(() => {
         if (sheet.open && !request.signal.aborted) {
           if (opening) sheet.scrollTop = 0;
@@ -138,6 +143,7 @@ export function mountSheet(lenis: Lenis, cancelSnap: () => void, contact: () => 
     depth = e.state?.caseDepth ?? 0;
     if (depth) show(location.pathname, false);
     else if (sheet.open) {
+      closeLens(sheet);
       const exit = flip(true);
       if (exit) exit.onfinish = finish;
       else finish();
