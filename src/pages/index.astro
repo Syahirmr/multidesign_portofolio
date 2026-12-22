@@ -7,6 +7,7 @@ import Projects from '../components/Projects.astro';
 import Archive from '../components/Archive.astro';
 import About from '../components/About.astro';
 import Credentials from '../components/Credentials.astro';
+import Journey from '../components/Journey.astro';
 import Footer from '../components/Footer.astro';
 import ContactModal from '../components/ContactModal.astro';
 ---
@@ -27,6 +28,7 @@ import ContactModal from '../components/ContactModal.astro';
       <About />
     </div>
     <Credentials />
+    <Journey />
   </main>
   <Footer />
   <ContactModal />
@@ -41,5 +43,12 @@ import ContactModal from '../components/ContactModal.astro';
   <script>
     import '../scripts/scrollEngine';
     import '../scripts/spatialMotion';
+    const field = document.getElementById('journey');
+    if (field) new IntersectionObserver(([entry], observer) => {
+      if (entry.isIntersecting) {
+        observer.disconnect();
+        import('../scripts/journey');
+      }
+    }, { rootMargin: '650px' }).observe(field);
   </script>
 </Layout>

@@ -1,13 +1,41 @@
 ---
 import { journey } from '../data/journey';
 import { available } from '../data/assets';
+import '../styles/journey.css';
 const photos = journey.filter(photo => available(photo.src)).sort((a, b) => a.order - b.order);
+for (const photo of photos) {
+  if (photo.caption.trim().split(/\s+/).length > 12) throw new Error('Long Journey note: ' + photo.id);
+}
 ---
-{photos.length > 0 && <div class="journey">
-  {photos.map(photo => (
-    <figure>
-      <img src={photo.src} width={photo.width} height={photo.height} alt={photo.alt} loading="lazy" />
-      <figcaption><b>{photo.location}</b> · {photo.caption}</figcaption>
-    </figure>
-  ))}
-</div>}
+{photos.length > 0 && (
+  <section id="journey" aria-labelledby="journey-title">
+    <h2 id="journey-title">Field <em>notes<span>.</span></em></h2>
+    <div class="slip-field">
+      {photos.map(photo => (
+        <div class:list={['slip-path', { upright: photo.height > photo.width }]}>
+          <div class="slip-float">
+            <a href={photo.src} class="field-slip" aria-haspopup="dialog" aria-controls="slip-reader">
+              <span class="slip-heading">
+                <strong>{photo.moment}</strong>
+                <time>{photo.date}</time>
+                <span>{photo.location}</span>
+              </span>
+              <img src={photo.src} width={photo.width} height={photo.height} alt={photo.alt}
+                loading="lazy" decoding="async" />
+              <span class="slip-caption">{photo.caption}</span>
+              {photo.story && <span class="slip-story">{photo.story}</span>}
+            </a>
+          </div>
+        </div>
+      ))}
+    </div>
+    <dialog id="slip-reader" aria-label="Field notes" aria-modal="true" tabindex="-1" data-lenis-prevent>
+      <div class="slip-view" aria-live="polite" aria-atomic="true"></div>
+      <div class="slip-controls">
+        <button type="button">&larr; Prev</button>
+        <button type="button">Close &times;</button>
+        <button type="button">Next &rarr;</button>
+      </div>
+    </dialog>
+  </section>
+)}
