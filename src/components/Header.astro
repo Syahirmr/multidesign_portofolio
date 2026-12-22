@@ -1,20 +1,32 @@
 ---
 import NavMenu from './NavMenu.astro';
+import '../styles/header.css';
+import drawer from '../scripts/drawer.js?url&no-inline';
 ---
+<div class="dock-sensor" aria-hidden="true"></div>
 <header class="site-header">
   <a class="brand" href={Astro.url.pathname === '/' ? '#hero' : '/#hero'} aria-label="Syahir Ramdhan, home">SR<span>.</span></a>
   <NavMenu />
   <time id="clock" aria-label="Local time in Bandung"></time>
+  <button class="menu-open" data-module={drawer} type="button" aria-controls="drawer" aria-haspopup="dialog">Menu <span aria-hidden="true"></span></button>
+  <div style="animation: reading auto linear both; animation-timeline: scroll(root)" class="thread" aria-hidden="true"></div>
 </header>
-<script>
-  const target = document.getElementById('clock')!;
-  const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-  const date = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', year: 'numeric' });
+<dialog id="drawer" aria-label="Navigation" aria-modal="true" tabindex="-1" data-lenis-prevent>
+  <button type="button">Close &times;</button>
+  <NavMenu mobile />
+  <p>Syahir Ramdhan<span>.</span></p>
+</dialog>
+<script is:inline type="module">
+  const site = document.querySelector('header');
+  new IntersectionObserver(([e]) => site.classList.toggle('docked', !e.isIntersecting))
+    .observe(document.querySelector('.dock-sensor'));
   function tick() {
-    const now = new Date();
-    const label = time.format(now) + ' — ' + date.format(now) + ' WIB';
-    if (target.textContent !== label) target.textContent = label;
+    site.querySelector('time').textContent = 'BDG · ' + new Date().toLocaleTimeString('en-GB', {
+      timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit'
+    }) + ' WIB';
+    setTimeout(tick, 60000 - Date.now() % 60000);
   }
   tick();
-  setInterval(tick, 15000);
+  const button = site.querySelector('button');
+  button.onclick = async e => (await import(button.dataset.module)).openMenu(!e.detail);
 </script>

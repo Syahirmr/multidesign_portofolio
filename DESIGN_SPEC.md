@@ -5,7 +5,7 @@
 ## 1. Identity and art direction
 
 - **Software Engineer — AI Systems & Privacy** · Informatics Engineering · Bandung, Indonesia. Prioritize technical recruiters and engineering managers, followed by freelance clients and product buyers.
-- Keep the Hero concise. Use technical English throughout (`lang="en"`). Retain the 24-hour WIB clock via `Intl.DateTimeFormat`, `Asia/Jakarta`, `HH:mm — DD MMM YYYY WIB`.
+- Keep the Hero concise. Use technical English throughout (`lang="en"`). Retain the 24-hour WIB clock via `Intl.DateTimeFormat`, `Asia/Jakarta`, `BDG · HH:mm WIB`.
 - Continuous Daylight Editorial surface `#D8D8D6`, primary ink `#141413`, muted ink `#575753`, elevated figures `#F4F4F2`, hairlines `rgba(20,20,19,0.10)`. Reserve `#D96B27` for rim, active rules, comparison handle and punctuation. Keep small text in ink.
 - Existing sans and monospace stack. Align titles, captions and dividers on 12 columns with 5vw gutters, collapsing to four columns and 20px gutters on phones. Limit prose to 65ch. Use whitespace between chapters and thin rules within lists. No repeated card shells, tag clouds, dark interludes, neon gradients, pulsing dots, counters or preview modals.
 
@@ -15,7 +15,7 @@
 
 **Spatial stages.** Keep the portrait and two-beat Story Bridge on their own desktop track (192svh travel). Preserve the ≤1.2× dive, Android WebP crossfade, light veil and immediate WebGL sleep during scroll. Let the complete thesis scroll away naturally into Selected work.
 
-Compose `Layout.astro`, skip link, `Header.astro` with `NavMenu.astro`, the following sections and `ContactModal.astro`. Preserve four primary targets in the header and Hero switcher: `#hero` (brand), `#workbench`, `#projects`, `#contact`. Support direct links to secondary anchors without expanding the navigation. Keep sticky-header offsets, browser history, visible focus and native anchor fallbacks.
+Compose `Layout.astro`, skip link, `Header.astro` with `NavMenu.astro`, the following sections and `ContactModal.astro`. The header adds `#credentials` between Projects and Contact. Keep the four Hero switcher targets: `#hero` (brand), `#workbench`, `#projects`, `#contact`. Support direct links to secondary anchors without expanding the navigation. Keep sticky-header offsets, browser history, visible focus and native anchor fallbacks.
 
 | Component and anchor | Reading order and action |
 | --- | --- |

@@ -2,16 +2,16 @@ import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { activeChapter } from '../stores/appStore';
 
 gsap.registerPlugin(ScrollTrigger);
 gsap.ticker.lagSmoothing(0);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 export const lenis = new Lenis({ autoRaf: false, smoothWheel: !reduced.matches });
-const locks = Array.from(document.querySelectorAll<HTMLDialogElement>('#case-sheet,#vault,#slip-reader'));
+const menu = document.querySelector<HTMLDialogElement>('#drawer')!;
+const locks = Array.from(document.querySelectorAll('dialog'));
 lenis.on('scroll', () => {
   // stop/start emit synthetic scroll events while changing overflow. Don't read geometry then.
-  if (!lenis.isStopped && !locks.some(dialog => dialog.open)) ScrollTrigger.update();
+  if (!lenis.isStopped && !locks.some(d => d.open)) ScrollTrigger.update();
 });
 
 // Advance only during smooth scroll. The GSAP wake-up tick can run synchronously.
@@ -47,20 +47,19 @@ reduced.addEventListener('change', () => {
 });
 
 const header = document.querySelector('header')!;
-const sections = Array.from(document.querySelectorAll<HTMLAnchorElement>('.switcher a'),
-  link => document.getElementById(link.hash.slice(1))!);
-const nav = document.querySelectorAll('.pill a, .switcher a');
-let starts: number[] = [];
-activeChapter.subscribe(index => {
+const sections = ['hero', 'workbench', 'projects', 'credentials', 'contact'].map(id => document.getElementById(id)!);
+const nav = document.querySelectorAll<HTMLAnchorElement>('header a, .drawer-links a, .switcher a');
+let starts: number[] = [], current = '';
+let spy: IntersectionObserver;
+function sync(y: number) {
+  y += 10;
+  const id = sections[starts.findLastIndex(top => y >= top)]?.id;
+  if (!id || id === current) return;
+  current = id;
   for (const link of nav) {
-    if (link.getAttribute('href') === '#' + sections[index].id) link.setAttribute('aria-current', 'location');
+    if (link.hash === '#' + id) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
   }
-});
-
-function sync(trigger: ScrollTrigger) {
-  const y = trigger.progress * trigger.end + 1;
-  activeChapter.set(y >= starts[3] ? 3 : y >= starts[2] ? 2 : y >= starts[1] ? 1 : 0);
 }
 const track = document.querySelector<HTMLElement>('.camera-track')!;
 let camera: ScrollTrigger | undefined;
@@ -176,21 +175,30 @@ motion.add('(min-width: 900px) and (min-height: 600px) and (prefers-reduced-moti
 });
 
 ScrollTrigger.create({
-  start: 0, end: 'max', onUpdate: sync,
-  onRefresh(self) {
+  start: 0, end: 'max',
+  // The two overlapping camera beats share one viewport, unlike the normal-flow chapters.
+  onUpdate({ progress, end }) {
+    const y = progress * end;
+    if (camera && y < starts[2]) sync(y);
+  },
+  onRefresh() {
     const offset = header.offsetHeight;
     starts = sections.map(section => section.getBoundingClientRect().top + window.scrollY - offset);
     if (camera) {
       starts[0] = 0;
       starts[1] = camera.end * (0.185 / 0.4);
     }
-    starts[3] = Math.min(starts[3], ScrollTrigger.maxScroll(window));
-    sync(self);
+    starts[4] = Math.min(starts[4], ScrollTrigger.maxScroll(window));
+    spy?.disconnect();
+    spy = new IntersectionObserver(() => sync(scrollY), { rootMargin: '0px 0px ' + (offset + 10 - innerHeight) + 'px' });
+    sections.forEach(section => spy.observe(section));
+    sync(scrollY);
   },
 });
 
 function go(target: HTMLElement, immediate = reduced.matches) {
-  let top = window.scrollY + target.getBoundingClientRect().top - header.offsetHeight;
+  // Primary anchors were measured together on refresh, before the drawer changed overflow.
+  let top = starts[sections.indexOf(target)] ?? (window.scrollY + target.getBoundingClientRect().top - header.offsetHeight);
   if (target === sections[0]) top = 0;
   if (camera && target === sections[1]) top = camera.end * (0.24 / 0.4);
   if (target.matches('.landing')) top -= parseFloat(getComputedStyle(target).scrollMarginTop);
@@ -201,6 +209,8 @@ function go(target: HTMLElement, immediate = reduced.matches) {
   if (!immediate) wake();
 }
 
+menu.addEventListener('lock', () => menu.open ? lenis.start() : lenis.stop());
+
 let openCase: ReturnType<typeof import('./caseSheet').mountSheet> | undefined;
 document.addEventListener('click', async event => {
   if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -210,7 +220,7 @@ document.addEventListener('click', async event => {
     event.preventDefault();
     try {
       const { mountSheet } = await import('./caseSheet');
-      openCase ??= mountSheet(lenis, () => go(sections[3]));
+      openCase ??= mountSheet(lenis, () => go(sections[4]));
       openCase(link);
     } catch {
       location.assign(link.href);
@@ -223,7 +233,8 @@ document.addEventListener('click', async event => {
   event.preventDefault();
   if (location.hash !== link.hash) history.pushState(null, '', link.hash);
   if (target.id === 'main') target.focus({ preventScroll: true });
-  go(target);
+  if (menu.contains(link)) requestAnimationFrame(() => requestAnimationFrame(() => go(target)));
+  else go(target);
 });
 
 document.addEventListener('toggle', event => {

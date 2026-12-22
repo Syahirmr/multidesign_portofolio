@@ -8,7 +8,8 @@
   --rust: #d96b27;
   --line: rgba(20,20,19,.10);
   --gutter: clamp(20px, 5vw, 112px);
-  --header: 73px;
+  --nav-h: 73px;
+  --header: var(--nav-h);
 }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 Arial, sans-serif; }
 a, button { color: inherit; }
@@ -19,18 +20,7 @@ p, h1, h2, h3, dl, dd { margin: 0; }
 button[hidden] { display: none; }
 .skip-link { position: fixed; top: -100px; z-index: 10; background: var(--white); padding: 12px; }
 .skip-link:focus { top: 8px; left: 8px; }
-.site-header {
-  position: sticky; z-index: 5; top: 0; height: var(--header);
-  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 18px;
-  padding: 0 var(--gutter);
-  color: var(--ink); background: var(--paper);
-  border-bottom: 1px solid #24242022;
-}
-.brand { justify-self: start; font-weight: 800; letter-spacing: -.075em; font-size: 25px; }
 .brand span, h1 span, h2 span, .thesis span { color: var(--rust); }
-.pill { display: flex; gap: clamp(17px, 4.2vw, 68px); font-size: 13px; text-transform: capitalize; }
-.pill a { padding-block: 8px; position: relative; }
-.pill a:hover, .pill a[aria-current] { text-decoration: underline; text-underline-offset: 5px; }
 .eyebrow, time, small { font: 12px/1.35 Consolas, monospace; letter-spacing: .09em; text-transform: uppercase; }
 time { justify-self: end; white-space: nowrap; }
 
@@ -164,13 +154,11 @@ dialog::backdrop { background: #14141342; }
   .art:hover .sheen { opacity: .65; }
 }
 @media (max-width: 920px) {
-  :root { --header: 59px; }
+  :root { --nav-h: 59px; }
   time { font-size: 10px; }
   h1 { font-size: clamp(65px, 11vw, 102px); }
 }
 @media (max-width: 650px) {
-  .site-header { gap: 12px; grid-template-columns: auto 1fr; }
-  .pill { justify-self: end; font-size: 12px; gap: clamp(14px, 4vw, 24px); }
   time { display: none; }
   #hero { min-height: 620px; align-items: end; padding-bottom: 66px; }
   .hero-track { min-height: calc(620px + 32svh); }

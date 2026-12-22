@@ -1,12 +1,24 @@
 ---
 import { chapters } from '../data/projects';
-const { switcher = false } = Astro.props;
-const prefix = Astro.url.pathname === '/' ? '#' : '/#';
+const { switcher = false, mobile = false } = Astro.props;
+const home = Astro.url.pathname === '/';
+const prefix = home ? '#' : '/#';
+const links = ['workbench', 'projects', 'credentials', 'contact'];
 ---
-<nav class={switcher ? 'switcher' : 'pill'} aria-label={switcher ? 'Chapters' : 'Main'}>
-  {chapters.map((key, i) => (switcher || i > 0) && (
-    <a href={prefix + key} aria-label={switcher ? key : undefined}>
-      {switcher && key === 'hero' ? 'Home' : key}
-    </a>
-  ))}
-</nav>
+{switcher ? (
+  <nav class="switcher" aria-label="Chapters">
+    {chapters.map(key => <a href={prefix + key} aria-label={key}>{key === 'hero' ? 'Home' : key}</a>)}
+  </nav>
+) : (
+  <nav class={mobile ? 'drawer-links' : 'pill'} aria-label="Main">
+    {(mobile ? ['hero', ...links] : links).map(key => {
+      const label = key === 'hero' ? 'Home' : key[0].toUpperCase() + key.slice(1);
+      return (
+        <a href={prefix + key} aria-label={label} aria-current={!home && key === 'projects' ? 'location' : undefined}>
+          <span class="roll"><span data-label={label}>{label}</span></span>
+          {key === 'contact' && <span aria-hidden="true">&nearr;</span>}
+        </a>
+      );
+    })}
+  </nav>
+)}
