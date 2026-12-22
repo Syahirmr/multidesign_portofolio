@@ -41,10 +41,10 @@
   transition: transform 410ms cubic-bezier(.2,.78,.18,1), opacity 260ms ease-out;
 }
 .paper img { display: block; width: 100%; height: auto; border-radius: inherit; pointer-events: none; }
-.fan:has(.raised) .cert:not(.raised) .paper { opacity: .58; transform: translateZ(-120px) rotateZ(var(--rz)) rotateX(9deg); }
+.fan:has(.raised) .cert[aria-hidden=false]:not(.raised) .paper { opacity: .58 !important; transform: translateZ(-120px) rotateZ(var(--rz)) rotateX(9deg); }
 .cert.raised { z-index: 40 !important; }
 .raised .paper { transform: translate3d(var(--inset-x),var(--inset-y),240px) rotateX(var(--pitch,0deg)) rotateY(var(--yaw,0deg)); transition-duration: 190ms; }
-#credentials[inert] .paper { transition: none; }
+#credentials[inert] .paper, .lenis-scrolling #credentials .paper { transition: none; }
 #credentials button:focus, #vault button:focus { outline: none; }
 #credentials button:not(.cert):focus-visible, #credentials .cert:focus-visible .paper,
 #vault button:focus-visible { outline: 2px solid var(--rust); outline-offset: 3px; }
@@ -60,7 +60,8 @@ html:has(#vault[open]), html.lenis.lenis-stopped:has(#vault[open]) { scrollbar-g
 #vault:focus { outline: none; }
 #vault::backdrop { background: transparent; }
 .vault-shade { position: fixed; inset: 0; z-index: -1; background: var(--paper); }
-#vault.inspect .vault-shade { background: #e9e8e4; }
+.vault-shade::before { content: ''; position: absolute; inset: 0; background: #e9e8e4; opacity: 0; }
+#vault.inspect .vault-shade::before { opacity: 1; }
 #vault.preparing { opacity: 0; }
 #vault.travel .zoom-pad { overflow: visible; }
 #vault.travel { overflow: clip; }
@@ -105,6 +106,13 @@ html:has(#vault[open]), html.lenis.lenis-stopped:has(#vault[open]) { scrollbar-g
 }
 .cert-world img[aria-hidden=false] { z-index: 20; opacity: 1; }
 #vault.inspect .vault-grid, #vault:not(.inspect) .inspection { display: none; }
+#vault.switching { overflow: clip; }
+#vault.switching .vault-grid, #vault.switching .inspection { display: grid; }
+#vault.switching .inspection { position: absolute; inset: 64px 0 0; pointer-events: none; }
+#vault.switching:not(.inspect,.flying) .inspection,
+#vault.switching.inspect:not(.flying) .vault-grid { visibility: hidden; }
+#vault.flying .zoom-pad { overflow: visible; }
+#vault.switching .cert-world img, #vault.switching .cert-caption span { transition: none; }
 @media (width < 900px) {
   .cert-room { min-height: 0; }
   .print { width: min(91cqw, 113cqh); }

@@ -9,6 +9,7 @@ const lens = root.querySelector<HTMLElement>('.lens')!;
 const cards = Array.from(root.querySelectorAll<HTMLButtonElement>('.cert'));
 const filters = root.querySelectorAll<HTMLButtonElement>('.filters button');
 const flights = cards.map(card => card.firstElementChild as HTMLElement);
+const papers = cards.map(el => el.querySelector<HTMLElement>('.paper')!);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const phone = matchMedia('(width < 900px)');
 const mouse = matchMedia('(hover: hover) and (pointer: fine)');
@@ -45,7 +46,7 @@ function raise(card: HTMLElement) {
 }
 cards.forEach((card, i) => {
   card.addEventListener('pointermove', e => {
-    if (vault.open || e.pointerType === 'touch' || !mouse.matches || phone.matches || reduced.matches) return;
+    if (vault.open || lenis.isScrolling || e.pointerType === 'touch' || !mouse.matches || phone.matches || reduced.matches) return;
     const box = card.getBoundingClientRect();
     targetX = (0.5 - (e.clientY - box.top) / box.height) * 12;
     targetY = ((e.clientX - box.left) / box.width - 0.5) * 14;
@@ -140,15 +141,22 @@ filters.forEach(button => button.addEventListener('click', () => filterCards(but
 gsap.matchMedia().add('(min-width: 900px) and (prefers-reduced-motion: no-preference)', () => {
   const timeline = gsap.timeline({ scrollTrigger: {
     trigger: root, start: 'top bottom', end: 'bottom top', scrub: true,
+    onUpdate: () => { if (active) lower(); },
   } });
   timeline.fromTo(lens, { opacity: 0.96, rotateX: 0, yPercent: 0, transformPerspective: 1400 },
     { opacity: 0, rotateX: -80, yPercent: -70, duration: 0.38, ease: 'power1.out' }, 0);
   flights.forEach((el,i) => {
     const side = i % 2 ? 1 : -1;
-    timeline.fromTo(el, { xPercent: side * (i % 3 ? 80 : -130), yPercent: 95, z: -510, rotateZ: side*23, opacity: 0 },
-      { xPercent: 0, yPercent: 0, z: 0, rotateZ: 0, opacity: 1, duration: 0.34, ease: 'power2.out' }, 0.045 + i*0.009)
-      .to(el, { xPercent: side*80, yPercent: -70, z: -560, rotateZ: -side*17, opacity: 0,
-        duration: 0.34, ease: 'power1.inOut' }, 0.61 + i*0.006);
+    const enter = 0.045 + i*0.009, exit = 0.61 + i*0.006;
+    // Opacity below 1 flattens a preserve-3d parent. Fade only the paper so
+    // crossing the hold zone never changes the flight's perspective context.
+    timeline.fromTo(el, { xPercent: side * (i % 3 ? 80 : -130), yPercent: 95, z: -510, rotateZ: side*23 },
+      { xPercent: 0, yPercent: 0, z: 0, rotateZ: 0, duration: 0.34, ease: 'power2.out' }, enter)
+      .fromTo(papers[i], { opacity: 0 }, { opacity: 1, duration: 0.34, ease: 'power2.out' }, enter)
+      .to(el, { xPercent: side*80, yPercent: -70, z: -560, rotateZ: -side*17,
+        duration: 0.34, ease: 'power1.inOut' }, exit)
+      .fromTo(papers[i], { opacity: 1 },
+        { opacity: 0, duration: 0.34, ease: 'power1.inOut', immediateRender: false }, exit);
   });
   return lower;
 });
@@ -157,11 +165,13 @@ const vault = document.querySelector<HTMLDialogElement>('#vault')!;
 const pad = vault.querySelector<HTMLElement>('.zoom-pad')!;
 const camera = makeCamera(pad, deck, reduced);
 const caption = vault.querySelector<HTMLElement>('.cert-caption')!;
-const controls = vault.querySelectorAll<HTMLButtonElement>('.inspect-bar button');
+const bar = vault.querySelector<HTMLElement>('.inspect-bar')!;
+const controls = bar.querySelectorAll<HTMLButtonElement>('button');
 let zoom = 1;
 let sequence: number[] = [];
 function pan(scale: number, dx = 0, dy = 0) {
   if (closing) return;
+  if (switching) finishSwitch(true);
   zoom = Math.min(4, Math.max(1, scale));
   camera.pan(zoom, dx, dy);
   controls[2].textContent = Math.round(zoom * 100) + '%';
@@ -170,14 +180,88 @@ const background = document.querySelectorAll<HTMLElement>(
   'body > :is(header,footer,.skip-link), main > :not(#vault)'
 );
 const print = vault.querySelector<HTMLElement>('.print')!;
+const gallery = vault.querySelector<HTMLElement>('.vault-grid')!;
 const grid = Array.from(vault.querySelectorAll<HTMLImageElement>('.vault-grid img'));
 const shade = vault.querySelector<HTMLElement>('.vault-shade')!;
-const papers = cards.map(el => el.querySelector<HTMLElement>('.paper')!);
 let origin: HTMLElement | null;
 let openedByKeyboard = false;
 let motion: Animation[] = [];
 let pending = 0, closing = false;
 const ease = 'cubic-bezier(.2,.74,.2,1)';
+let switching: { inspecting: boolean; tracks: Animation[]; closeAfter?: boolean } | undefined;
+
+function finishSwitch(inspecting: boolean) {
+  if (!switching) return;
+  const { closeAfter } = switching;
+  for (const a of switching.tracks) {
+    a.onfinish = null;
+    a.cancel();
+  }
+  switching = undefined;
+  // Discard the previous entry tracks. The next exit must use the current
+  // filter and mode, even when the dialog originally opened on the fan.
+  clearMotion();
+  vault.classList.toggle('inspect', inspecting);
+  vault.classList.remove('switching','flying');
+  gallery.inert = false;
+  grid[chosen].style.visibility = '';
+  if (closeAfter) {
+    closing = false;
+    close();
+  }
+}
+
+// Both layouts coexist only during FLIP. The camera counter-rotates the
+// focused image, so translations after its pose are in screen coordinates.
+function switchView(inspecting: boolean) {
+  if (switching) {
+    if (switching.inspecting === inspecting) return;
+    switching.inspecting = inspecting;
+    if (!switching.tracks.length) return finishSwitch(inspecting);
+    for (const a of switching.tracks) a.reverse();
+    return;
+  }
+  if (vault.classList.contains('inspect') === inspecting) return;
+  if (inspecting) vault.focus({ preventScroll: true });
+  if (reduced.matches) {
+    vault.classList.toggle('inspect', inspecting);
+    return;
+  }
+  const tracks: Animation[] = [];
+  switching = { inspecting, tracks };
+  function prepare() {
+    vault.classList.add('switching');
+    gallery.inert = true;
+    pending = requestAnimationFrame(() => {
+      pending = requestAnimationFrame(() => {
+        const tile = grid[chosen];
+        const image = print.querySelector<HTMLImageElement>('img[aria-hidden=false]')!;
+        const source = tile.getBoundingClientRect();
+        const target = image.getBoundingClientRect();
+        const x = source.left - target.left + (source.width - target.width)/2;
+        const y = source.top - target.top + (source.height - target.height)/2;
+        const inverse = 'translate3d(' + x + 'px,' + y + 'px,0) scale(' + source.width / target.width + ')';
+        const duration = phone.matches ? 330 : 480;
+        function move(el: Element, frames: Keyframe[], pseudoElement?: string) {
+          tracks.push(el.animate(frames, { duration, pseudoElement, fill: 'both', direction: inspecting ? 'normal' : 'reverse' }));
+        }
+        tile.style.visibility = 'hidden';
+        vault.classList.add('flying');
+        const pose = image.style.transform;
+        move(image, [{ transform: pose + ' ' + inverse, easing: 'cubic-bezier(.32,0,.2,1)' }, { transform: pose }]);
+        move(shade, [{ opacity: 0 }, { opacity: 1 }], '::before');
+        move(gallery, [{ transform: 'none', opacity: 1, easing: ease },
+          { transform: 'perspective(1400px) translateZ(-110px)', opacity: 0, offset: .76 }, { opacity: 0 }]);
+        for (const el of [bar, caption, ...print.querySelectorAll('.table-lines, img[aria-hidden=true]:not([hidden])')]) {
+          move(el, [{ opacity: 0 }, { opacity: 0, offset: .48 }, { opacity: el.matches('img') ? .62 : 1 }]);
+        }
+        tracks[0].onfinish = () => { if (switching) finishSwitch(switching.inspecting); };
+      });
+    });
+  }
+  if (inspecting) prepare();
+  else camera.settle(prepare);
+}
 
 function clearMotion() {
   camera.cancel();
@@ -188,7 +272,6 @@ function clearMotion() {
   }
   motion = [];
   vault.classList.remove('preparing','travel');
-  deck.style.opacity = '';
 }
 
 function release() {
@@ -208,9 +291,21 @@ function release() {
 
 function close() {
   if (closing) return;
-  if (!motion.length) return release();
+  if (switching) {
+    closing = true;
+    switching.closeAfter = true;
+    return switchView(false);
+  }
+  const inspecting = vault.classList.contains('inspect');
+  if (reduced.matches || (!inspecting && phone.matches) || vault.classList.contains('preparing')) return release();
   closing = true;
-  if (!vault.classList.contains('inspect')) return reverse();
+  if (!inspecting) {
+    if (motion.length) return reverse();
+    pending = requestAnimationFrame(() => {
+      pending = requestAnimationFrame(() => travel(false,true));
+    });
+    return;
+  }
   camera.settle(() => {
     clearMotion();
     pending = requestAnimationFrame(() => {
@@ -234,13 +329,15 @@ function travel(inspecting: boolean, returning = false) {
   const overview = inspecting ? [deck, cards[chosen], print].map(el => el.getBoundingClientRect()) : [];
   const cx = document.documentElement.clientWidth / 2, cy = innerHeight / 2;
   const angle = inspecting ? [] : cards.map(card => parseFloat(card.style.getPropertyValue('--rz')));
-  const duration = inspecting ? Math.round((phone.matches ? 340 : 560) / (returning ? 1.22 : 1)) : 1000;
+  const duration = Math.round((inspecting ? phone.matches ? 340 : 560 : 1000) / (returning ? 1.22 : 1));
   function animate(el: Element, frames: Keyframe[]) {
     // A newly targeted exit starts in reverse. Calling finish() first would queue
     // an entrance finish event and close the dialog before the return flight.
     motion.push(el.animate(frames, {
       duration,
-      direction: returning ? 'reverse' : 'normal', fill: 'both'
+      direction: returning ? 'reverse' : 'normal',
+      // Let finished tiles paint at native grid size. Retain their clocks for reverse().
+      fill: el instanceof HTMLImageElement && !returning ? 'backwards' : 'both'
     }));
   }
   const fade = (el: Element, start: number, end: number) =>
@@ -253,7 +350,6 @@ function travel(inspecting: boolean, returning = false) {
     return 'translate3d(' + x + 'px,' + y + 'px,0) perspective(1400px) translateZ(0) rotateZ(' +
       angle[i] + 'deg) rotateX(7deg) scale(' + scale + ')';
   }
-  deck.style.opacity = '';
   vault.classList.remove('preparing');
   vault.classList.add('travel');
   fade(shade, inspecting ? 0 : .32, inspecting ? .32 : .85);
@@ -261,7 +357,7 @@ function travel(inspecting: boolean, returning = false) {
   animate(deck, [{ opacity: 0 }, { opacity: 0 }]);
   if (inspecting) {
     camera.dive(overview[0],overview[1],overview[2],duration,returning);
-    fade(vault.querySelector('.inspect-bar')!, .48, .94);
+    fade(bar, .48, .94);
     fade(caption, .56, 1);
   } else {
     grid.forEach((el,i) => {
@@ -286,39 +382,33 @@ function travel(inspecting: boolean, returning = false) {
 
 function open(inspecting: boolean, event?: MouseEvent) {
   if (closing) return;
-  const entering = !vault.open;
+  if (vault.open) return switchView(inspecting);
   const cinematic = !reduced.matches && (inspecting || !phone.matches);
   clearMotion();
   closing = false;
   vault.classList.toggle('inspect', inspecting);
-  if (entering) {
-    openedByKeyboard = event?.detail === 0;
-    origin = event?.currentTarget as HTMLElement ?? document.activeElement as HTMLElement;
-    // Prevent the native dialog from restoring a pointer-focused trigger on close.
-    if (!openedByKeyboard) (document.activeElement as HTMLElement | null)?.blur();
-    lower();
-    lenis.stop();
-    vault.classList.toggle('preparing', cinematic);
-    vault.showModal();
-    vault.focus({ preventScroll: true });
-    background.forEach(el => el.inert = true);
-  }
-  if (entering && cinematic) vault.classList.add('preparing');
-  if (!entering && cinematic) deck.style.opacity = '0';
+  openedByKeyboard = event?.detail === 0;
+  origin = event?.currentTarget as HTMLElement ?? document.activeElement as HTMLElement;
+  // Prevent the native dialog from restoring a pointer-focused trigger on close.
+  if (!openedByKeyboard) (document.activeElement as HTMLElement | null)?.blur();
+  lower();
+  lenis.stop();
+  vault.classList.toggle('preparing', cinematic);
+  vault.showModal();
+  vault.focus({ preventScroll: true });
+  background.forEach(el => el.inert = true);
+  if (!cinematic) return;
   pending = requestAnimationFrame(() => {
     pending = requestAnimationFrame(() => {
-      if (!vault.contains(document.activeElement)) vault.focus({ preventScroll: true });
-      if (cinematic) {
-        travel(inspecting);
-        if (!entering) {
-          motion.forEach(a => a.finish());
-          camera.cancel();
-        }
-      }
+      travel(inspecting);
     });
   });
 }
 for (const query of [phone, reduced]) query.addEventListener('change', () => {
+  if (switching) {
+    switching.closeAfter = false;
+    finishSwitch(switching.inspecting);
+  }
   if (closing) release();
   else clearMotion();
 });
@@ -346,6 +436,7 @@ function inspect(i: number, event?: MouseEvent) {
 }
 function step(direction: number) {
   if (closing || sequence.length < 2) return;
+  if (switching) finishSwitch(true);
   const next = (sequence.indexOf(chosen) + direction + sequence.length) % sequence.length;
   focusPrint(sequence[next],true);
   if (openedByKeyboard) origin = cards[chosen];
@@ -365,7 +456,7 @@ document.addEventListener('keydown', e => {
     e.preventDefault();
     return close();
   }
-  const inspecting = vault.classList.contains('inspect');
+  const inspecting = switching?.inspecting ?? vault.classList.contains('inspect');
   if (e.key === 'Tab') {
     const first = vault.querySelector<HTMLButtonElement>('.all-certs')!;
     const last = inspecting ? controls[controls[4].disabled ? 3 : 4] : vault.querySelector<HTMLButtonElement>('.vault-grid button:last-child')!;
