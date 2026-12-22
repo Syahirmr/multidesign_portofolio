@@ -1,3 +1,4 @@
+import { lenis } from './scrollEngine';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -8,9 +9,9 @@ const cards = Array.from(root.querySelectorAll<HTMLButtonElement>('.cert'));
 const filters = root.querySelectorAll<HTMLButtonElement>('.filters button');
 const flights = cards.map(card => card.firstElementChild as HTMLElement);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const phone = matchMedia('(max-width: 768px)');
+const phone = matchMedia('(width < 900px)');
 const mouse = matchMedia('(hover: hover) and (pointer: fine)');
-let shown = cards, chosen = 0, revision = 0;
+let shown = cards, chosen = 0;
 let active: HTMLElement | undefined;
 let pitch = 0, yaw = 0, targetX = 0, targetY = 0;
 let moving = false;
@@ -51,7 +52,7 @@ cards.forEach((card, i) => {
   });
   card.addEventListener('focus', () => { chosen = i; if (card.matches(':focus-visible')) raise(card); });
   for (const event of ['pointerleave','pointercancel','blur']) {
-    card.addEventListener(event, () => { if (active === card) lower(); });
+    card.addEventListener(event, () => { if (!vault.open && active === card) lower(); });
   }
   card.addEventListener('click', () => inspect(i));
 });
@@ -62,11 +63,10 @@ new IntersectionObserver(entries => { if (!entries[0].isIntersecting) lower(); }
 // Each slot is flat for Flip. Its children own the entrance and the physical paper pose.
 const fan = [[50,24,0],[29,31,8],[71,31,-9],[10,40,-8],[90,40,7],[25,76,5],[75,76,-6],[50,73,-4]];
 const order = [0,5,1,6,2,7,3,4];
-type Frame = { bounds: DOMRect };
-type Positions = { getElementState(el: Element): Frame };
+type Positions = Map<HTMLElement, DOMRect>;
 const deck = root.querySelector<HTMLElement>('.fan')!;
 function arrange(first?: Positions) {
-  const box = first?.getElementState(deck).bounds;
+  const box = first?.get(deck);
   lower();
   const count = shown.length;
   const rows = Math.ceil(count / 2);
@@ -85,7 +85,7 @@ function arrange(first?: Positions) {
       r = i % 2 ? 4 : -4;
     }
     // Invert the pre-measured Flip state against the new slot without a second layout pass.
-    const rect = first?.getElementState(card).bounds;
+    const rect = first?.get(card);
     card.getAnimations().forEach(animation => animation.cancel());
     const height = phone.matches ? (y - 50) * 1.22 + 'vw' : (y - 50) + 'cqh';
     const pose = 'translate3d(' + (x - 50) + 'cqw,' + height + ',0)';
@@ -108,36 +108,16 @@ function arrange(first?: Positions) {
 arrange();
 deck.classList.add('ready');
 phone.addEventListener('change', () => arrange());
-// Load and register Flip once, near this stage. Keep its registration probes off the interaction path.
-let flipReady: Promise<typeof import('gsap/Flip').Flip> | undefined;
-function loadFlip() {
-  return flipReady ??= import('gsap/Flip').then(({ Flip }) => {
-    gsap.registerPlugin(Flip);
-    return Flip;
-  });
-}
-const nearby = new IntersectionObserver(entries => {
-  if (entries[0].isIntersecting && !reduced.matches) {
-    nearby.disconnect();
-    void loadFlip();
-  }
-}, { rootMargin: '350px' });
-nearby.observe(root);
-filters.forEach(button => button.addEventListener('click', async () => {
-  const request = ++revision;
-  const subset = cards.filter(card => button === filters[0] || card.dataset.category === button.textContent);
-  const apply = (first?: Positions) => {
-    shown = subset;
-    filters.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
-    arrange(first);
-  };
-  if (reduced.matches) return apply();
-  const Flip = await loadFlip();
-  if (revision !== request) return;
-  apply(Flip.getState([deck, ...cards], { simple: true }) as unknown as Positions);
+// Read all slot bounds together. FLIP needs no plugin registration or second layout pass.
+filters.forEach(button => button.addEventListener('click', () => {
+  const first = reduced.matches || phone.matches ? undefined :
+    new Map([deck, ...cards].map(el => [el, el.getBoundingClientRect()] as const));
+  shown = cards.filter(card => button === filters[0] || card.dataset.category === button.textContent);
+  filters.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+  arrange(first);
 }));
 
-gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
+gsap.matchMedia().add('(min-width: 900px) and (prefers-reduced-motion: no-preference)', () => {
   const timeline = gsap.timeline({ scrollTrigger: {
     trigger: root, start: 'top bottom', end: 'bottom top', scrub: true,
   } });
@@ -161,7 +141,7 @@ let zoom = 1, x = 0, y = 0, width = 0, height = 0;
 new ResizeObserver(([entry]) => {
   width = entry.contentRect.width;
   height = entry.contentRect.height;
-}).observe(pad);
+}).observe(vault.querySelector('.print')!);
 function pan(scale: number, dx = 0, dy = 0) {
   zoom = Math.min(4, Math.max(1, scale));
   const bound = (amount: number, size: number) => Math.max(-size*(zoom-1)/2, Math.min(size*(zoom-1)/2, amount));
@@ -173,35 +153,172 @@ function pan(scale: number, dx = 0, dy = 0) {
 const background = document.querySelectorAll<HTMLElement>(
   'body > :is(header,footer,.skip-link), main > :not(#vault)'
 );
+const print = vault.querySelector<HTMLElement>('.print')!;
+const grid = Array.from(vault.querySelectorAll<HTMLImageElement>('.vault-grid img'));
+const shade = vault.querySelector<HTMLElement>('.vault-shade')!;
+const dismiss = vault.querySelector<HTMLButtonElement>('.dismiss')!;
+const papers = cards.map(el => el.querySelector<HTMLElement>('.paper')!);
 let origin: HTMLElement | null;
-function setVault(show: boolean) {
-  if (show) origin = document.activeElement as HTMLElement;
-  vault.open = show;
-  background.forEach(el => el.inert = show);
+let motion: Animation[] = [];
+let pending = 0, closing = false;
+const ease = 'cubic-bezier(.2,.74,.2,1)';
+
+function clearMotion() {
+  cancelAnimationFrame(pending);
+  for (const a of motion) {
+    a.onfinish = null;
+    a.cancel();
+  }
+  motion = [];
+  vault.classList.remove('preparing','travel');
+  deck.style.opacity = '';
+}
+
+function release() {
+  // Lenis reads scrollY and emits a scroll on start. Keep the page locked until it has reset.
+  lenis.start();
+  clearMotion();
+  closing = vault.open = false;
+  background.forEach(el => el.inert = false);
   requestAnimationFrame(() => requestAnimationFrame(() => {
-    if (show === vault.open) (show ? vault.querySelector<HTMLElement>('.dismiss') : origin)?.focus({ preventScroll: true });
+    if (!vault.open) {
+      lower();
+      origin?.focus({ preventScroll: true });
+    }
   }));
 }
-function open(inspecting: boolean) {
-  lower();
-  vault.classList.toggle('inspect', inspecting);
-  if (!vault.open) setVault(true);
+
+function close() {
+  if (closing) return;
+  if (!motion.length) return release();
+  closing = true;
+  vault.classList.add('travel');
+  if (zoom !== 1 && vault.classList.contains('inspect')) {
+    const from = image.style.transform;
+    pan(1);
+    image.animate([{ transform: from }, { transform: image.style.transform }], { duration: 180, easing: ease });
+  }
+  // All tracks have the same clock, including the pause and the stagger.
+  motion[0].onfinish = release;
+  for (const a of motion) a.playbackRate = -1.22;
+  for (const a of motion) a.play();
 }
+
+function travel(inspecting: boolean) {
+  // Only read once the dialog has a layout. Animate its actual prints, never a bitmap clone.
+  const sources = papers.map(el => el.getBoundingClientRect());
+  const targets = (inspecting ? [print] : grid).map(el => el.getBoundingClientRect());
+  const cx = document.documentElement.clientWidth / 2, cy = innerHeight / 2;
+  const angle = cards.map(card => card === active ? 0 : parseFloat(card.style.getPropertyValue('--rz')));
+  const duration = inspecting ? 560 : 1000;
+  function animate(el: Element, frames: Keyframe[], composite: CompositeOperation = 'replace') {
+    motion.push(el.animate(frames, { duration, fill: 'both', composite }));
+  }
+  const fade = (el: Element, start: number, end: number) =>
+    animate(el, [{ opacity: 0 }, { opacity: 0, offset: start }, { opacity: 1, offset: end }, { opacity: 1 }]);
+  function from(i: number, target: DOMRect) {
+    const s = sources[i];
+    const x = s.x + (s.width - target.width)/2 - target.x;
+    const y = s.y + (s.height - target.height)/2 - target.y;
+    const scale = s.width / target.width / (1 + Math.abs(angle[i]) * .011);
+    // Match the measured footprint at depth, then drive the print straight toward the lens.
+    const depth = inspecting ? 560 : 0;
+    return 'translate3d(' + x + 'px,' + y + 'px,0) perspective(1400px) translateZ(-' + depth + 'px) rotateZ(' +
+      angle[i] + 'deg) rotateX(' + (cards[i] === active ? 0 : 7) + 'deg) scale(' + scale * (1 + depth/1400) + ')';
+  }
+  deck.style.opacity = '';
+  vault.classList.remove('preparing');
+  vault.classList.add('travel');
+  fade(shade, inspecting ? 0 : .32, inspecting ? .8 : .85);
+  fade(vault.querySelector('.vault-bar')!, .52, .92);
+  if (inspecting) {
+    const index = shown.includes(cards[chosen]) ? chosen : cards.indexOf(shown[0]);
+    animate(print, [
+      { transform: from(index,targets[0]), easing: 'cubic-bezier(.36,.1,.15,1)' },
+      { transform: 'translate3d(0,0,0) perspective(1400px) translateZ(0) rotateZ(0deg) rotateX(0deg) scale(1)' }
+    ]);
+    fade(vault.querySelector('.inspect-bar')!, .48, .94);
+    fade(vault.querySelector('p')!, .56, 1);
+    for (const card of shown) {
+      const i = cards.indexOf(card);
+      if (i === index) {
+        animate(card, [{ opacity: 0 }, { opacity: 0 }]);
+        continue;
+      }
+      const dx = sources[i].x - sources[index].x;
+      const dy = sources[i].y - sources[index].y;
+      const push = Math.min(1.8, cx * .68 / Math.max(1,Math.hypot(dx,dy)));
+      animate(card, [
+        { transform: 'translate3d(0,0,0)', easing: ease },
+        { transform: 'translate3d(' + dx*push + 'px,' + dy*push + 'px,165px)' }
+      ], 'add');
+      animate(card, [{ opacity: 1 }, { opacity: .28 }]);
+    }
+  } else {
+    animate(deck, [{ opacity: 0 }, { opacity: 0 }]);
+    grid.forEach((el,i) => {
+      const rect = targets[i];
+      const x = cx - rect.x - rect.width/2, y = cy - rect.y - rect.height/2;
+      const stack = 'translate3d(' + (x+i*1.4) + 'px,' + (y-i*4+12) +
+        'px,0) perspective(1400px) rotateX(36deg) rotateZ(' + (i*.8-9) + 'deg) scale(' + cx*.42/rect.width + ')';
+      const start = .43 + i*.032;
+      const visible = shown.includes(cards[i]);
+      animate(el, [
+        { transform: visible ? from(i,rect) : stack, opacity: visible ? 1 : 0, easing: 'cubic-bezier(.35,.05,.18,1)' },
+        { transform: stack, opacity: visible ? 1 : 0, offset: .33 },
+        { transform: stack, opacity: 1, offset: start, easing: 'cubic-bezier(.36,0,.65,1)' },
+        { transform: 'translate3d(' + x*.48 + 'px,' + (y*.48-48) + 'px,0) perspective(1400px) translateZ(125px) rotateY(' + Math.sign(x)*19 + 'deg) rotateX(13deg)', offset: start+.16, easing: ease },
+        { transform: 'none', offset: start+.34 }
+      ]);
+      fade(el.nextElementSibling!, start+.2, start+.34);
+    });
+  }
+  motion[0].onfinish = () => vault.classList.remove('travel');
+}
+
+function open(inspecting: boolean) {
+  const entering = !vault.open;
+  const cinematic = !reduced.matches && !phone.matches;
+  clearMotion();
+  closing = false;
+  vault.classList.toggle('inspect', inspecting);
+  if (entering) {
+    origin = document.activeElement as HTMLElement;
+    stop();
+    lenis.stop();
+    vault.open = true;
+    background.forEach(el => el.inert = true);
+  }
+  if (entering && cinematic) vault.classList.add('preparing');
+  if (!entering && cinematic) deck.style.opacity = '0';
+  pending = requestAnimationFrame(() => {
+    pending = requestAnimationFrame(() => {
+      if (!vault.contains(document.activeElement) || entering) dismiss.focus({ preventScroll: true });
+      if (cinematic) {
+        travel(inspecting);
+        if (!entering) motion.forEach(a => a.finish());
+      }
+    });
+  });
+}
+for (const query of [phone, reduced]) query.addEventListener('change', () => {
+  if (closing) release();
+  else clearMotion();
+});
 function inspect(i: number) {
   chosen = (i + cards.length) % cards.length;
   const card = cards[chosen];
+  print.style.setProperty('--ratio', String(1200 / Number(card.querySelector('img')!.getAttribute('height'))));
   image.src = card.querySelector('img')!.src;
   image.alt = card.querySelector('img')!.alt;
   vault.querySelector('p')!.textContent = [image.alt,card.dataset.issuer,card.dataset.year].join(' · ');
   open(true);
   pan(1);
-  if (!reduced.matches) pad.animate([{ transform:'perspective(1400px) translateZ(-280px) rotateX(9deg)',opacity:0.2 },
-    { transform:'none',opacity:1 }], { duration:360, easing:'cubic-bezier(.18,.7,.22,1)' });
 }
 root.querySelector('.vault-launch')!.addEventListener('click', () => open(false));
 root.querySelector('.view-cert')!.addEventListener('click', () => inspect(chosen));
 vault.querySelector('.all-certs')!.addEventListener('click', () => open(false));
-vault.querySelector('.dismiss')!.addEventListener('click', () => setVault(false));
+vault.querySelector('.dismiss')!.addEventListener('click', close);
 vault.querySelectorAll('.vault-grid button').forEach((button,i) => button.addEventListener('click', () => inspect(i)));
 controls.forEach((button,i) => button.addEventListener('click', () => {
   if (i === 0 || i === 4) inspect(chosen + (i === 0 ? -1 : 1));
@@ -209,7 +326,7 @@ controls.forEach((button,i) => button.addEventListener('click', () => {
 }));
 document.addEventListener('keydown', e => {
   if (!vault.open) return;
-  if (e.key === 'Escape') return setVault(false);
+  if (e.key === 'Escape') return close();
   const inspecting = vault.classList.contains('inspect');
   if (e.key === 'Tab') {
     const first = vault.querySelector<HTMLButtonElement>('.all-certs')!;

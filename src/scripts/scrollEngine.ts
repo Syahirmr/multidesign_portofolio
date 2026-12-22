@@ -8,11 +8,12 @@ import { activeChapter } from '../stores/appStore';
 gsap.registerPlugin(ScrollTrigger);
 gsap.ticker.lagSmoothing(0);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const lenis = new Lenis({ autoRaf: false, smoothWheel: !reduced.matches });
+export const lenis = new Lenis({ autoRaf: false, smoothWheel: !reduced.matches });
 const sheet = document.querySelector<HTMLDialogElement>('#case-sheet')!;
+const vault = document.querySelector<HTMLDialogElement>('#vault')!;
 lenis.on('scroll', () => {
   // stop/start emit synthetic scroll events while changing overflow. Don't read geometry then.
-  if (!lenis.isStopped && !sheet.open) ScrollTrigger.update();
+  if (!lenis.isStopped && !sheet.open && !vault.open) ScrollTrigger.update();
 });
 
 // Advance only during smooth scroll. The GSAP wake-up tick can run synchronously.
