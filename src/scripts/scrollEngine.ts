@@ -1,4 +1,3 @@
-import { mountSheet } from './caseSheet';
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 import { gsap } from 'gsap';
@@ -65,55 +64,7 @@ function sync(trigger: ScrollTrigger) {
   activeChapter.set(y >= starts[3] ? 3 : y >= starts[2] ? 2 : y >= starts[1] ? 1 : 0);
 }
 const track = document.querySelector<HTMLElement>('.camera-track')!;
-const projects = sections[2];
-const slides = Array.from(projects.querySelectorAll<HTMLElement>('.project'));
-const stops = projects.querySelectorAll<HTMLAnchorElement>('.stops a');
-const points = slides.map((_, i) => 0.46 + 0.12 * i);
-const directional = ScrollTrigger.snapDirectional(points);
-const HOLD_DEADZONE = 0.024;
-const ease = (t: number) => 1 - (1 - t) ** 4;
 let camera: ScrollTrigger | undefined;
-let snapping = false, timer = 0, direction = 0;
-
-function cancelSnap() {
-  clearTimeout(timer);
-  direction = 0;
-  if (snapping) {
-    snapping = false;
-    lenis.scrollTo(window.scrollY, { immediate: true, force: true });
-  }
-}
-function settle() {
-  if (!camera || !direction || lenis.isStopped || reduced.matches) return;
-  // Read Lenis' destination once. Stay hands-off inside the 40% reading hold zone.
-  const p = lenis.targetScroll / camera.end;
-  const sign = direction;
-  direction = 0;
-  if (camera.progress < 0.4 || camera.progress >= 1 || p <= 0.4 || p >= 1 ||
-      (sign < 0 && p <= points[0]) || (sign > 0 && p >= points.at(-1)!)) return;
-
-  const nearest = points.reduce((a, b) => Math.abs(a - p) <= Math.abs(b - p) ? a : b);
-  const distance = Math.abs(p - nearest);
-  if (distance <= HOLD_DEADZONE) return;
-  const dest = directional(p, sign);
-  prime();
-  snapping = true;
-  lenis.scrollTo(Math.round(dest * camera.end), {
-    duration: 0.5, easing: ease, lock: false, onComplete: () => { snapping = false; },
-  });
-  wake();
-}
-window.addEventListener('wheel', event => {
-  cancelSnap();
-  if (!camera || lenis.isStopped || event.ctrlKey || event.composedPath().some(el =>
-    el instanceof HTMLElement && el.hasAttribute('data-lenis-prevent'))) return;
-  direction = Math.sign(event.deltaY);
-  if (direction) timer = window.setTimeout(settle, 240);
-}, { capture: true, passive: true });
-window.addEventListener('blur', cancelSnap);
-for (const event of ['touchstart', 'pointerdown', 'keydown']) {
-  window.addEventListener(event, cancelSnap, { capture: true, passive: true });
-}
 
 const progress = (p: number, a: number, b: number) => Math.max(0, Math.min(1, (p - a) / (b - a)));
 const smooth = (t: number) => t * t * (3 - 2 * t);
@@ -123,17 +74,10 @@ motion.add('(min-width: 769px) and (min-height: 541px) and (prefers-reduced-moti
   const find = (s: string) => track.querySelector<HTMLElement>(s)!;
   const hero = find('.hero-track'), portrait = find('.portrait'), title = find('.hero-title');
   const watermark = find('.watermark'), veil = find('.curtain'), bench = sections[1];
-  const lens = find('.reel-lens');
   const identity = find('.identity'), progression = find('.progression'), thesis = find('.thesis');
   const steps = track.querySelectorAll<HTMLElement>('.steps li');
   const [human, android] = track.querySelectorAll<HTMLImageElement>('.portrait-depth img');
   const reveal = find('.portrait-reveal');
-  const frames = slides.map(slide => ({
-    stage: slide.querySelector<HTMLElement>('.stage')!,
-    copy: slide.querySelector<HTMLElement>('.project-copy')!,
-    metric: slide.querySelector<HTMLElement>('.result')!,
-  }));
-  let current = -2;
   const styled = new Set<HTMLElement>();
   function place(node: HTMLElement, opacity: number, x = 0, scale = 1, y = 0) {
     styled.add(node);
@@ -145,40 +89,21 @@ motion.add('(min-width: 769px) and (min-height: 541px) and (prefers-reduced-moti
     const value = show ? 'visible' : 'hidden';
     if (node.style.visibility !== value) {
       node.style.visibility = value;
-      if (node === projects || node === hero) node.style.opacity = show ? '1' : '0';
+      if (node === hero) node.style.opacity = show ? '1' : '0';
     }
   }
 
-  function render({ progress: p }: ScrollTrigger) {
+  function render(self: ScrollTrigger) {
+    // Keep the original dive and both story beats at their authored scroll distances.
+    const p = self.progress * 0.4;
     const dive = smooth(progress(p, 0, 0.21));
     const cover = smooth(progress(p, 0.115, 0.185));
-    const enterRaw = progress(p, 0.398, 0.448);
-    const enter = smooth(enterRaw);
-    const index = p < 0.4 ? -1 : Math.min(4, Math.max(0, Math.floor((p - 0.4) / 0.12)));
     const heroHidden = cover >= 1;
     if (hero.inert !== heroHidden) hero.inert = heroHidden;
-    if (current !== index) {
-      current = index;
-      projects.inert = index < 0;
-      slides.forEach((slide, i) => {
-        slide.inert = i !== index;
-        if (i === index) stops[i].setAttribute('aria-current', 'step');
-        else stops[i].removeAttribute('aria-current');
-      });
-      projects.dispatchEvent(new Event('scenechange'));
-    }
-    const benchOpen = p > 0.17 && p < 0.435;
+    const benchOpen = p > 0.17;
     visible(hero, !heroHidden);
     visible(bench, benchOpen);
-    visible(veil, cover > 0 && enter < 1);
-    visible(projects, enter > 0);
-    const opening = smooth(progress(p, 0.385, 0.451));
-    if (opening > 0 && opening < 1) {
-      const fold = Math.sin(Math.PI * opening);
-      lens.style.opacity = String(fold * 0.96);
-      lens.style.transform = 'perspective(1400px) translateY(' + (fold - 1) * 100 +
-        '%) rotateX(' + (opening - 0.5) * 128 + 'deg)';
-    } else if (lens.style.opacity) lens.removeAttribute('style');
+    visible(veil, cover > 0 && p < 0.4);
     if (!heroHidden) {
       const mix = reveal.getAttribute('aria-pressed') === 'true' ? 1 : progress(p, 0.02, 0.14);
       human.style.opacity = p ? String(1 - mix) : '';
@@ -187,7 +112,8 @@ motion.add('(min-width: 769px) and (min-height: 541px) and (prefers-reduced-moti
       place(watermark, 1 - dive, 6 * dive, 1 - dive * 0.12, -20 * dive);
       place(title, 1 - smooth(progress(p, 0.02, 0.125)), -9 * dive, 1, -14 * dive);
     }
-    if (cover > 0 && enter < 1) {
+    if (cover > 0 && p < 0.4) {
+      const enter = smooth(progress(p, 0.32, 0.4));
       place(veil, cover * (1 - enter), 8 * (1 - cover - enter));
     }
     const b1In = benchOpen ? smooth(progress(p, 0.175, 0.22)) : 0;
@@ -197,61 +123,57 @@ motion.add('(min-width: 769px) and (min-height: 541px) and (prefers-reduced-moti
     if (showB1) {
       place(identity, b1In * (1 - b1Out), 0, 0.96 + 0.04 * b1In + 0.03 * b1Out, 12 * (1 - b1In) - 12 * b1Out);
     }
-    const b2Out = benchOpen ? smooth(progress(p, 0.388, 0.43)) : 1;
-    const showB2 = benchOpen && p > 0.28 && b2Out < 1;
+    const showB2 = p > 0.28;
     visible(progression, showB2);
     if (showB2) {
-      place(progression, 1 - b2Out, 0, 1 + 0.03 * b2Out, -8 * b2Out);
       steps.forEach((step, i) => {
         const stepIn = smooth(progress(p, 0.282 + i * 0.014, 0.318 + i * 0.014));
-        place(step, stepIn * (1 - b2Out), (i - 1) * b2Out * 16, 0.97 + 0.03 * stepIn, 14 * (1 - stepIn));
+        place(step, stepIn, 0, 0.97 + 0.03 * stepIn, 14 * (1 - stepIn));
       });
       const thesisIn = smooth(progress(p, 0.326, 0.366));
-      place(thesis, thesisIn * (1 - b2Out), 0, 0.97 + 0.03 * thesisIn, 12 * (1 - thesisIn));
+      place(thesis, thesisIn, 0, 0.97 + 0.03 * thesisIn, 12 * (1 - thesisIn));
     }
-    // 60% smooth cross-overlap (0.072 / 0.12) leaving a 40% hold zone (±0.024). At most 2 slides active.
-    slides.forEach((slide, i) => {
-      const offset = p - points[i];
-      const inside = enter > 0 && (i === 0 || offset >= -0.096) && (i === 4 || offset <= 0.096);
-      if (!inside) {
-        if (slide.classList.contains('in-frame')) {
-          slide.classList.remove('in-frame');
-          for (const part of Object.values(frames[i])) part.removeAttribute('style');
-        }
-        return;
-      }
-      if (!slide.classList.contains('in-frame')) slide.classList.add('in-frame');
-      const inRaw = i === 0 ? enterRaw : progress(offset, -0.096, -0.024);
-      const outRaw = i === 4 ? 0 : progress(offset, 0.024, 0.096);
-      const inE = smooth(inRaw);
-      const outE = smooth(outRaw);
-      const { stage, copy, metric } = frames[i];
-      const stageAlpha = (i === 0 ? inE : smooth(progress(inRaw, 0.05, 0.88)))
-        * (1 - smooth(progress(outRaw, 0.12, 0.95)));
-      const copyAlpha = (i === 0 ? smooth(progress(inRaw, 0.22, 0.92)) : smooth(progress(inRaw, 0.52, 0.96)))
-        * (1 - smooth(progress(outRaw, 0.04, 0.48)));
-      place(stage, stageAlpha, 6 * (1 - inE) - 6 * outE, 1 + 0.06 * (1 - inE) - 0.08 * outE);
-      place(copy, copyAlpha, -8 * (1 - inE) + 8 * outE);
-      place(metric, 1, -6 * (1 - inE) + 6 * outE);
-    });
   }
 
-  camera = ScrollTrigger.create({ start: 0, end: () => track.offsetHeight + header.offsetHeight - innerHeight,
+  camera = ScrollTrigger.create({ start: 0, scrub: true, end: () => track.offsetHeight + header.offsetHeight - innerHeight,
     onUpdate: render, onRefresh: render });
   render(camera);
   return () => {
-    cancelSnap();
-    lens.removeAttribute('style');
     camera = undefined;
     track.classList.remove('is-pinned');
-    hero.inert = projects.inert = false;
-    slides.forEach(slide => {
-      slide.inert = false;
-      slide.classList.remove('in-frame');
-    });
+    hero.inert = false;
     styled.forEach(el => el.removeAttribute('style'));
     human.style.opacity = android.style.opacity = '';
   };
+});
+
+// Only the surface recedes. Measure the next card's normal-flow marker on refresh
+// so sticky positioning never feeds back into scroll progress or anchor jumps.
+motion.add('(min-width: 900px) and (min-height: 600px) and (prefers-reduced-motion: no-preference)', () => {
+  const cards = Array.from(sections[2].querySelectorAll<HTMLElement>('.project'));
+  const cleanup = cards.slice(0, -1).map((card, i) => {
+    const next = cards[i + 1];
+    const paper = card.querySelector<HTMLElement>('.folio')!;
+    const top = () => parseFloat(getComputedStyle(next).top);
+    ScrollTrigger.create({
+      trigger: next.previousElementSibling!,
+      start: () => 'top ' + (top() + next.offsetHeight),
+      end: () => 'top ' + top(),
+      scrub: true,
+      onUpdate({ progress }) {
+        // Keep covered controls out of the tab order until the card reappears.
+        if (card.inert !== (progress === 1)) card.inert = progress === 1;
+        paper.style.transform = 'scale(' + (1 - 0.06 * progress) + ')';
+        paper.style.setProperty('--dim', String(0.14 * progress));
+      },
+    });
+    return () => {
+      card.inert = false;
+      paper.style.removeProperty('transform');
+      paper.style.removeProperty('--dim');
+    };
+  });
+  return () => cleanup.forEach(reset => reset());
 });
 
 ScrollTrigger.create({
@@ -261,8 +183,7 @@ ScrollTrigger.create({
     starts = sections.map(section => section.getBoundingClientRect().top + window.scrollY - offset);
     if (camera) {
       starts[0] = 0;
-      starts[1] = camera.end * 0.185;
-      starts[2] = camera.end * 0.4;
+      starts[1] = camera.end * (0.185 / 0.4);
     }
     starts[3] = Math.min(starts[3], ScrollTrigger.maxScroll(window));
     sync(self);
@@ -270,12 +191,10 @@ ScrollTrigger.create({
 });
 
 function go(target: HTMLElement, immediate = reduced.matches) {
-  const scene = slides.indexOf(target);
   let top = window.scrollY + target.getBoundingClientRect().top - header.offsetHeight;
   if (target === sections[0]) top = 0;
-  if (camera && (target === projects || scene >= 0 || target === sections[1])) {
-    top = camera.end * (target === sections[1] ? 0.24 : points[Math.max(0, scene)]);
-  }
+  if (camera && target === sections[1]) top = camera.end * (0.24 / 0.4);
+  if (target.matches('.landing')) top -= parseFloat(getComputedStyle(target).scrollMarginTop);
   if (!immediate) prime();
   lenis.scrollTo(Math.max(0, Math.round(top)), {
     immediate, duration: 1.05, easing: t => 1 - (1 - t) ** 4,
@@ -283,14 +202,26 @@ function go(target: HTMLElement, immediate = reduced.matches) {
   if (!immediate) wake();
 }
 
-document.addEventListener('click', event => {
+let openCase: ReturnType<typeof import('./caseSheet').mountSheet> | undefined;
+document.addEventListener('click', async event => {
   if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  const link = event.target instanceof Element && event.target.closest<HTMLAnchorElement>('a[href^="#"]');
+  const link = event.target instanceof Element && event.target.closest<HTMLAnchorElement>('a[href]');
   if (!link) return;
+  if (link.closest('.project') && !link.target && link.origin === location.origin && link.pathname.startsWith('/work/')) {
+    event.preventDefault();
+    try {
+      const { mountSheet } = await import('./caseSheet');
+      openCase ??= mountSheet(lenis, () => go(sections[3]));
+      openCase(link);
+    } catch {
+      location.assign(link.href);
+    }
+    return;
+  }
+  if (!link.matches('[href^="#"]')) return;
   const target = document.getElementById(link.hash.slice(1));
   if (!target) return;
   event.preventDefault();
-  cancelSnap();
   if (location.hash !== link.hash) history.pushState(null, '', link.hash);
   if (target.id === 'main') target.focus({ preventScroll: true });
   go(target);
@@ -307,4 +238,3 @@ lenis.resize();
 ScrollTrigger.refresh();
 const initial = document.getElementById(location.hash.slice(1));
 if (initial) go(initial, true);
-mountSheet(lenis, cancelSnap, () => go(sections[3]));

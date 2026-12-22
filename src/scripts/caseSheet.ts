@@ -1,7 +1,7 @@
 import { mountStage, closeLens } from './caseStage';
 import type Lenis from 'lenis';
 
-export function mountSheet(lenis: Lenis, cancelSnap: () => void, contact: () => void) {
+export function mountSheet(lenis: Lenis, contact: () => void) {
   let unmount: (() => void) | undefined;
   const sheet = document.querySelector<HTMLDialogElement>('#case-sheet')!;
   const close = sheet.querySelector('button')!;
@@ -71,7 +71,6 @@ export function mountSheet(lenis: Lenis, cancelSnap: () => void, contact: () => 
 
       const opening = !sheet.open;
       if (opening) {
-        cancelSnap();
         source = link ?? Array.from(document.querySelectorAll<HTMLAnchorElement>('.project .text-link'))
           .find(a => a.pathname === path);
         const rect = source?.closest('.project')?.querySelector('.stage')?.getBoundingClientRect();
@@ -124,10 +123,10 @@ export function mountSheet(lenis: Lenis, cancelSnap: () => void, contact: () => 
       (e.shiftKey ? last : close).focus();
     }
   });
-  document.addEventListener('click', e => {
+  sheet.addEventListener('click', e => {
     if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const link = e.target instanceof Element && e.target.closest<HTMLAnchorElement>('a[href]');
-    if (!link || link.origin !== location.origin || link.target || !link.closest('.project, #case-sheet')) return;
+    if (!link || link.origin !== location.origin || link.target) return;
     if (link.pathname.startsWith('/work/')) {
       e.preventDefault();
       show(link.pathname, true, link);
@@ -149,4 +148,5 @@ export function mountSheet(lenis: Lenis, cancelSnap: () => void, contact: () => 
       else finish();
     }
   });
+  return (link: HTMLAnchorElement) => show(link.pathname, true, link);
 }

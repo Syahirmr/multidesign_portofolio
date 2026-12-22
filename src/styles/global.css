@@ -247,10 +247,14 @@ figure img, details img { display: block; width: 100%; height: auto; }
 .steps li img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; display: block; margin-block: 4px 2px; }
 .thesis { font-size: clamp(28px, 4.6vw, 82px); font-weight: 600; letter-spacing: -.06em; line-height: 1.02; }
 
-/* Stack by default. Only the desktop motion context pins these frames. */
-.reel { margin-inline: var(--gutter); }
-.rail { display: none; }
-.project { padding-block: 36px; border-top: 1px solid var(--line); display: flex; flex-direction: column-reverse; gap: 22px; }
+/* A normal-flow marker above each sheet keeps deep links independent of sticky offsets. */
+#projects { margin-inline: var(--gutter); display: grid; grid-template-columns: minmax(0, 1fr); }
+.rail { display: flex; justify-content: space-between; align-items: center; height: 48px; color: var(--muted); }
+.stops { display: flex; gap: 4px; width: min(34vw, 208px); }
+.stops a { flex: 1; display: grid; align-items: center; height: 40px; }
+.stops a::after { content: ''; height: 2px; background: #14141340; }
+.stops a:hover::after, .stops a:focus-visible::after { background: var(--rust); }
+.folio { position: relative; padding-block: 36px; border-top: 1px solid var(--line); display: flex; flex-direction: column-reverse; gap: 22px; }
 .project-copy { display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 8px; }
 .project-copy h2 { font-size: clamp(26px, 6.4vw, 44px); line-height: 1; letter-spacing: -.055em; text-wrap: balance; }
 .hook { color: var(--muted); grid-column: 1; font-size: 15px; }
@@ -274,45 +278,69 @@ figure img, details img { display: block; width: 100%; height: auto; }
 .compare span::after { width: 44px; height: 44px; border-radius: 50%; background: var(--white); border: 1px solid var(--rust); }
 .compare input { opacity: 0; cursor: ew-resize; touch-action: pan-y; }
 .compare:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: -4px; }
-.is-pinned { height: calc(580svh - var(--header)); }
+.is-pinned { height: calc(292svh - var(--header)); }
 .is-pinned .camera {
   position: sticky; top: var(--header); height: calc(100svh - var(--header));
   overflow: clip; isolation: isolate; contain: layout paint;
 }
-.is-pinned .hero-track, .is-pinned #workbench, .is-pinned #projects {
+.is-pinned .hero-track, .is-pinned #workbench {
   position: absolute; inset: 0; height: 100%; min-height: 0;
 }
 .is-pinned #workbench { padding: 0 var(--gutter); place-items: center; }
 .is-pinned #workbench > * { grid-area: 1 / 1; }
 .is-pinned .identity, .is-pinned .progression { visibility: hidden; }
 .is-pinned #hero { position: relative; top: 0; height: 100%; min-height: 0; }
-.is-pinned .reel { height: 100%; position: relative; margin: 0; }
-.is-pinned .project {
-  position: absolute; inset: 0; border: 0; padding: 0;
-  display: grid; grid-template-columns: 26% 74%; align-items: center; gap: 0;
+/* The link covers the paper. Interactive media sits above it. */
+.project .text-link::after { content: ''; position: absolute; inset: 0; }
+.project .stage { pointer-events: none; }
+.project :is(.art, .compare) { pointer-events: auto; }
+@media (min-width: 900px) {
+  .folio {
+    display: grid; grid-template-columns: 33% minmax(0, 1fr); align-items: center;
+    gap: 0; padding: clamp(16px, 1.65vw, 32px);
+    background: var(--white); border: 1px solid #14141333; border-radius: 16px;
+    box-shadow: 0 7px 14px -9px #14141345;
+  }
+  .project-copy { display: block; padding: 0 2.25vw 0 1.25vw; }
+  .project-copy h2 { font-size: min(3.45vw, 6.4svh); }
+  .hook { font-size: clamp(14px, 1.18vw, 21px); margin-top: 14px; }
+  .result { text-align: left; margin: clamp(18px, 5svh, 64px) 0; }
+  .result strong { font-size: min(4.18vw, 8svh); }
+  .result span { font-size: clamp(12px, 1vw, 17px); }
+  .project-copy .text-link { font-size: 15px; }
+  .stage { display: grid; place-items: center; border-radius: 9px; background: #e5e5e2; }
+  .panel { margin: auto; }
+  .stage .compare { max-width: 66svh; }
+  .project + .landing { margin-top: 36px; }
 }
-.is-pinned .project[inert] { pointer-events: none; }
-.is-pinned .project:not(.in-frame) { visibility: hidden; }
-.in-frame .stage, .in-frame .project-copy { will-change: transform, opacity; }
-.is-pinned .project-copy { display: block; padding: 0 1.5vw 0 3.2vw; }
-.is-pinned h2 { font-size: min(3.7vw, 7svh); line-height: 1; }
-.is-pinned .hook { font-size: clamp(14px, 1.25vw, 24px); margin-top: 16px; }
-.is-pinned .result { text-align: left; margin: 6svh 0; }
-.is-pinned .result strong { font-size: min(4.5vw, 9svh); }
-.is-pinned .result span { font-size: clamp(12px, 1vw, 18px); }
-.is-pinned .stage { height: 100%; display: grid; place-items: center; background: #e6e6e3; }
-.is-pinned .art { padding: 1.8vw; }
-.is-pinned .panel { margin: auto; width: min(100%, calc((100svh - var(--header) - 4vw) * 16 / 9)); box-shadow: 0 3vh 5vh -2vh #14141338; }
-.is-pinned .compare { height: 100%; aspect-ratio: auto; }
-.is-pinned .rail {
-  display: block; position: absolute; z-index: 3; left: 3.2vw; top: 5svh;
-  width: min(18vw, 240px); color: var(--muted);
+@media (min-width: 900px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
+  #projects { --runway: 20svh; --base: 48px; --pad: clamp(16px, 1.65vw, 32px); }
+  #projects::after { content: ''; height: var(--runway); }
+  .project + .landing { margin-top: var(--runway); }
+  .landing, .project { --offset: calc(var(--base) + var(--level) * 11px); }
+  .landing { scroll-margin-top: var(--offset); }
+  .project {
+    position: sticky; top: calc(var(--header) + var(--offset)); z-index: calc(1 + var(--level));
+    /* All five bottom edges meet the end of the deck at the same scroll position. */
+    height: calc(100svh - var(--header) - var(--offset) - 32px);
+  }
+  .folio {
+    height: 100%; grid-template-rows: minmax(0, 1fr); padding: var(--pad);
+    transform-origin: top center;
+  }
+  .project:not(:last-child) .folio { will-change: transform; }
+  .folio > * { --dim: initial; }
+  .project:not(:last-child) .folio::after {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: var(--ink); opacity: var(--dim, 0); will-change: opacity;
+  }
+  .stage { height: 100%; grid-template-rows: minmax(0, 1fr); }
+  .art { padding: min(1.3vw, 2svh); }
+  .panel { width: min(100%, calc((100svh - var(--header) - var(--offset) - 36px - 2 * var(--pad) - 4svh) * 16 / 9)); }
+  .stage .compare { height: 100%; max-width: none; aspect-ratio: auto; }
+  /* Keep the two overlapping bitmaps cached while their paper scales. */
+  .stage .compare img { transform: translateZ(0); backface-visibility: hidden; will-change: transform; }
 }
-.stops { display: flex; gap: 4px; }
-.stops a { flex: 1; display: grid; align-items: center; height: 34px; }
-.stops a::after { content: ''; height: 3px; background: #14141340; }
-.stops a:hover::after, .stops a:focus-visible::after { background: var(--ink); }
-.stops a[aria-current]::after { background: var(--rust); }
 .context-cursor { display: none; }
 @media (max-width: 650px) {
   #workbench { min-height: 0; gap: 40px; padding-block: 56px; }
