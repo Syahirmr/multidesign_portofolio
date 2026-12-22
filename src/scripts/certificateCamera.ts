@@ -1,34 +1,34 @@
-// Coordinates are percentages of a single print, so resizing never moves the cards apart.
+// Anchors are percentages of the fan, independent of hover and scroll transforms.
+export type Slot = { id: number; x: number; y: number; angle: number; layer: number; row: number };
 type Pose = number[]; // centre x/y, roll, magnification, manual pan x/y in pixels
 const transform = ([x,y,angle,scale,dx,dy]: Pose) =>
-  `translate3d(${dx}px,${dy}px,0) scale(${scale}) rotate(${-angle}deg) translate3d(${-x}%,${-y}%,0)`;
+  `translate(-50%,-50%) translate3d(${dx}px,${dy}px,0) scale(${scale}) rotate(${-angle}deg) translate3d(${-x}%,${-y}%,0)`;
 
-export function makeCamera(pad: HTMLElement, reduced: MediaQueryList) {
+export function makeCamera(pad: HTMLElement, deck: HTMLElement, reduced: MediaQueryList) {
   const world = pad.querySelector<HTMLElement>('.cert-world')!;
   const images = Array.from(world.querySelectorAll('img'));
   const positions: Pose[] = [];
   let width = 0, height = 0;
+  const frame = pad.querySelector<HTMLElement>('.print')!;
   new ResizeObserver(([entry]) => {
     width = entry.contentRect.width;
     height = entry.contentRect.height;
-  }).observe(world);
+  }).observe(frame);
+  new ResizeObserver(([{ contentRect: box }]) => {
+    world.style.aspectRatio = box.width + ' / ' + box.height;
+  }).observe(deck);
 
-  // The lower row runs back towards the first print, closing the path without duplicates.
-  function layout(indices: number[]) {
-    const columns = Math.ceil(indices.length / 2);
+  function layout(slots: Slot[]) {
     images.forEach((img,i) => {
-      const slot = indices.indexOf(i);
-      img.hidden = slot < 0;
-      if (slot < 0) return;
-      const back = slot >= columns;
-      const column = back ? indices.length - 1 - slot + (indices.length % 2) * .5 : slot;
-      const x = column * 115 + (back ? -9 : 0);
-      const y = (back ? 132 : 0) + [0,8,-4,6,-6,3,-3,5][slot];
-      const angle = [-2.6,1.5,-1.1,3,-1.7,2.1,-3.2,1.2][slot];
-      positions[i] = [x,y,angle,1,0,0];
+      const slot = slots.find(s => s.id === i);
+      img.hidden = !slot;
+      if (!slot) return;
+      const { x,y,angle,layer } = slot;
+      positions[i] = [x-50,y-50,angle,1,0,0];
       img.style.left = x + '%';
-      img.style.top = 50 + y + '%';
-      img.style.transform = 'translateY(-50%) rotate(' + angle + 'deg)';
+      img.style.top = y + '%';
+      img.style.transform = 'translate(-50%,-50%) rotate(' + angle + 'deg)';
+      img.style.setProperty('--layer', String(layer));
       img.loading = 'eager';
     });
   }
@@ -77,7 +77,15 @@ export function makeCamera(pad: HTMLElement, reduced: MediaQueryList) {
   function focus(i: number, glide: boolean) {
     focused = i;
     images.forEach((img,j) => img.setAttribute('aria-hidden', String(j !== i)));
-    fly(positions[i], glide ? 640 : 0, .105);
+    fly(positions[i], glide ? 640 : 0, .15);
+  }
+  // Pull back to the whole table, preserving its real offset in the viewport.
+  function dive(table: DOMRect, card: DOMRect, view: DOMRect, duration: number, returning: boolean) {
+    const rest = [0,0,0,card.width / view.width,
+      table.left - view.left + (table.width - view.width) / 2,
+      table.top - view.top + (table.height - view.height) / 2];
+    if (!returning) target = rest;
+    fly(returning ? rest : positions[focused], duration);
   }
   function pan(zoom: number, dx: number, dy: number) {
     const bound = (amount: number, size: number) => {
@@ -94,5 +102,5 @@ export function makeCamera(pad: HTMLElement, reduced: MediaQueryList) {
     if (!flight) return done();
     flight.onfinish = () => { flight = undefined; done(); };
   }
-  return { layout, focus, pan, settle, cancel };
+  return { layout, focus, dive, pan, settle, cancel };
 }

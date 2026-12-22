@@ -1,4 +1,4 @@
-import { makeCamera } from './certificateCamera';
+import { makeCamera, type Slot } from './certificateCamera';
 import { lenis } from './scrollEngine';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -24,6 +24,8 @@ function stop() {
 function lower() {
   stop();
   active?.classList.remove('raised');
+  active?.style.removeProperty('--pitch');
+  active?.style.removeProperty('--yaw');
   active = undefined;
   pitch = yaw = 0;
 }
@@ -43,7 +45,7 @@ function raise(card: HTMLElement) {
 }
 cards.forEach((card, i) => {
   card.addEventListener('pointermove', e => {
-    if (e.pointerType === 'touch' || !mouse.matches || phone.matches || reduced.matches) return;
+    if (vault.open || e.pointerType === 'touch' || !mouse.matches || phone.matches || reduced.matches) return;
     const box = card.getBoundingClientRect();
     targetX = (0.5 - (e.clientY - box.top) / box.height) * 12;
     targetY = ((e.clientX - box.left) / box.width - 0.5) * 14;
@@ -51,11 +53,11 @@ cards.forEach((card, i) => {
     chosen = i;
     if (!moving) { moving = true; gsap.ticker.add(tilt); }
   });
-  card.addEventListener('focus', () => { chosen = i; if (card.matches(':focus-visible')) raise(card); });
+  card.addEventListener('focus', () => { chosen = i; });
   for (const event of ['pointerleave','pointercancel','blur']) {
     card.addEventListener(event, () => { if (!vault.open && active === card) lower(); });
   }
-  card.addEventListener('click', () => inspect(i));
+  card.addEventListener('click', event => inspect(i, event));
 });
 window.addEventListener('blur', lower);
 document.addEventListener('visibilitychange', lower);
@@ -66,13 +68,15 @@ const fan = [[50,24,0],[29,31,8],[71,31,-9],[10,40,-8],[90,40,7],[25,76,5],[75,7
 const order = [0,5,1,6,2,7,3,4];
 type Positions = Map<HTMLElement, DOMRect>;
 const deck = root.querySelector<HTMLElement>('.fan')!;
+const table: Slot[] = [];
 function arrange(first?: Positions) {
   const box = first?.get(deck);
   lower();
   const count = shown.length;
   const rows = Math.ceil(count / 2);
   const slots = count === 8 ? order.map(i => cards[i]) : shown;
-  cards.forEach(card => {
+  table.length = 0;
+  cards.forEach((card,id) => {
     const i = slots.indexOf(card);
     card.inert = i < 0;
     card.setAttribute('aria-hidden', String(i < 0));
@@ -85,25 +89,29 @@ function arrange(first?: Positions) {
       y = 50 + (Math.floor(i / 2) - (rows - 1) / 2) * 24;
       r = i % 2 ? 4 : -4;
     }
+    const row = phone.matches ? Math.floor(i/2) : Number(count === 8 && i >= 5);
+    const layer = 10 - i;
+    table.push({ id, x, y, angle: r, row, layer });
     // Invert the pre-measured Flip state against the new slot without a second layout pass.
     const rect = first?.get(card);
     card.getAnimations().forEach(animation => animation.cancel());
-    const height = phone.matches ? (y - 50) * 1.22 + 'vw' : (y - 50) + 'cqh';
+    const height = (y - 50) + 'cqh';
     const pose = 'translate3d(' + (x - 50) + 'cqw,' + height + ',0)';
     card.style.transform = pose;
     if (rect && box) {
       const dx = rect.x + rect.width / 2 - box.x - box.width * x / 100;
-      const dy = rect.y + box.width * (phone.matches ? 0.165 : 0.074) - box.y - box.height * y / 100;
+      const dy = rect.y + rect.height / 2 - box.y - box.height * y / 100;
       card.animate([{ transform: 'translate3d(' + dx + 'px,' + dy + 'px,0) ' + pose }, { transform: pose }],
         { duration: 480, easing: 'cubic-bezier(.2,.8,.25,1)' });
     }
     card.style.setProperty('--inset-x', (x < 15 ? 14 : x > 85 ? -14 : 0) + '%');
     card.style.setProperty('--inset-y', (y < 35 ? 13 : y > 65 ? -12 : 0) + '%');
-    card.style.zIndex = String(10 - i);
+    card.style.zIndex = String(layer);
     card.style.setProperty('--rz', r + 'deg');
     card.style.setProperty('--ry', (50 - x) * 0.16 + 'deg');
     card.style.setProperty('--z', (phone.matches ? 0 : i === 0 ? 125 : 12 - 10*i) + 'px');
   });
+  table.sort((a,b) => a.row - b.row || a.x - b.x);
   chosen = cards.indexOf(slots[0]);
 }
 arrange();
@@ -111,7 +119,13 @@ deck.classList.add('ready');
 phone.addEventListener('change', () => {
   const selected = chosen;
   arrange();
-  if (vault.open) chosen = selected;
+  if (vault.open) {
+    chosen = selected;
+    if (vault.classList.contains('inspect')) {
+      placePrints();
+      focusPrint(selected,false);
+    }
+  }
 });
 // Read all slot bounds together. FLIP needs no plugin registration or second layout pass.
 function filterCards(button: HTMLButtonElement) {
@@ -141,10 +155,10 @@ gsap.matchMedia().add('(min-width: 900px) and (prefers-reduced-motion: no-prefer
 
 const vault = document.querySelector<HTMLDialogElement>('#vault')!;
 const pad = vault.querySelector<HTMLElement>('.zoom-pad')!;
-const camera = makeCamera(pad, reduced);
+const camera = makeCamera(pad, deck, reduced);
 const caption = vault.querySelector<HTMLElement>('.cert-caption')!;
 const controls = vault.querySelectorAll<HTMLButtonElement>('.inspect-bar button');
-let zoom = 1, entry = 0;
+let zoom = 1;
 let sequence: number[] = [];
 function pan(scale: number, dx = 0, dy = 0) {
   if (closing) return;
@@ -158,9 +172,9 @@ const background = document.querySelectorAll<HTMLElement>(
 const print = vault.querySelector<HTMLElement>('.print')!;
 const grid = Array.from(vault.querySelectorAll<HTMLImageElement>('.vault-grid img'));
 const shade = vault.querySelector<HTMLElement>('.vault-shade')!;
-const dismiss = vault.querySelector<HTMLButtonElement>('.dismiss')!;
 const papers = cards.map(el => el.querySelector<HTMLElement>('.paper')!);
 let origin: HTMLElement | null;
+let openedByKeyboard = false;
 let motion: Animation[] = [];
 let pending = 0, closing = false;
 const ease = 'cubic-bezier(.2,.74,.2,1)';
@@ -181,13 +195,14 @@ function release() {
   // Lenis reads scrollY and emits a scroll on start. Keep the page locked until it has reset.
   lenis.start();
   clearMotion();
-  closing = vault.open = false;
+  lower();
+  closing = false;
+  vault.close();
   background.forEach(el => el.inert = false);
   requestAnimationFrame(() => requestAnimationFrame(() => {
-    if (!vault.open) {
-      lower();
-      origin?.focus({ preventScroll: true });
-    }
+    if (vault.open) return;
+    if (openedByKeyboard) origin?.focus({ preventScroll: true });
+    else (document.activeElement as HTMLElement | null)?.blur();
   }));
 }
 
@@ -197,14 +212,9 @@ function close() {
   closing = true;
   if (!vault.classList.contains('inspect')) return reverse();
   camera.settle(() => {
-    if (chosen === entry) return reverse();
-    // Discard the entrance poses behind the opaque table, then take a fresh
-    // snapshot of the fan for the *current* print (including any resized slots).
     clearMotion();
     pending = requestAnimationFrame(() => {
-      pending = requestAnimationFrame(() => {
-        travel(true, true);
-      });
+      pending = requestAnimationFrame(() => travel(true,true));
     });
   });
 }
@@ -219,17 +229,18 @@ function reverse() {
 
 function travel(inspecting: boolean, returning = false) {
   // Only read once the dialog has a layout. Animate its actual prints, never a bitmap clone.
-  const sources = papers.map(el => el.getBoundingClientRect());
-  const targets = (inspecting ? [print] : grid).map(el => el.getBoundingClientRect());
+  const sources = inspecting ? [] : papers.map(el => el.getBoundingClientRect());
+  const targets = inspecting ? [] : grid.map(el => el.getBoundingClientRect());
+  const overview = inspecting ? [deck, cards[chosen], print].map(el => el.getBoundingClientRect()) : [];
   const cx = document.documentElement.clientWidth / 2, cy = innerHeight / 2;
-  const angle = cards.map(card => card === active ? 0 : parseFloat(card.style.getPropertyValue('--rz')));
-  const duration = inspecting ? (phone.matches ? 340 : 560) : 1000;
-  function animate(el: Element, frames: Keyframe[], composite: CompositeOperation = 'replace') {
+  const angle = inspecting ? [] : cards.map(card => parseFloat(card.style.getPropertyValue('--rz')));
+  const duration = inspecting ? Math.round((phone.matches ? 340 : 560) / (returning ? 1.22 : 1)) : 1000;
+  function animate(el: Element, frames: Keyframe[]) {
     // A newly targeted exit starts in reverse. Calling finish() first would queue
     // an entrance finish event and close the dialog before the return flight.
     motion.push(el.animate(frames, {
-      duration: returning ? duration / 1.22 : duration,
-      direction: returning ? 'reverse' : 'normal', fill: 'both', composite
+      duration,
+      direction: returning ? 'reverse' : 'normal', fill: 'both'
     }));
   }
   const fade = (el: Element, start: number, end: number) =>
@@ -239,42 +250,20 @@ function travel(inspecting: boolean, returning = false) {
     const x = s.x + (s.width - target.width)/2 - target.x;
     const y = s.y + (s.height - target.height)/2 - target.y;
     const scale = s.width / target.width / (1 + Math.abs(angle[i]) * .011);
-    // Match the measured footprint at depth, then drive the print straight toward the lens.
-    const depth = inspecting ? 560 : 0;
-    return 'translate3d(' + x + 'px,' + y + 'px,0) perspective(1400px) translateZ(-' + depth + 'px) rotateZ(' +
-      angle[i] + 'deg) rotateX(' + (cards[i] === active ? 0 : 7) + 'deg) scale(' + scale * (1 + depth/1400) + ')';
+    return 'translate3d(' + x + 'px,' + y + 'px,0) perspective(1400px) translateZ(0) rotateZ(' +
+      angle[i] + 'deg) rotateX(7deg) scale(' + scale + ')';
   }
   deck.style.opacity = '';
   vault.classList.remove('preparing');
   vault.classList.add('travel');
-  fade(shade, inspecting ? 0 : .32, inspecting ? .8 : .85);
+  fade(shade, inspecting ? 0 : .32, inspecting ? .32 : .85);
   fade(vault.querySelector('.vault-bar')!, .52, .92);
+  animate(deck, [{ opacity: 0 }, { opacity: 0 }]);
   if (inspecting) {
-    const index = chosen;
-    animate(print, [
-      { transform: from(index,targets[0]), easing: 'cubic-bezier(.36,.1,.15,1)' },
-      { transform: 'translate3d(0,0,0) perspective(1400px) translateZ(0) rotateZ(0deg) rotateX(0deg) scale(1)' }
-    ]);
+    camera.dive(overview[0],overview[1],overview[2],duration,returning);
     fade(vault.querySelector('.inspect-bar')!, .48, .94);
     fade(caption, .56, 1);
-    for (const card of shown) {
-      const i = cards.indexOf(card);
-      if (i === index) {
-        animate(card, [{ opacity: 0 }, { opacity: 0 }]);
-        continue;
-      }
-      if (phone.matches) continue;
-      const dx = sources[i].x - sources[index].x;
-      const dy = sources[i].y - sources[index].y;
-      const push = Math.min(1.8, cx * .68 / Math.max(1,Math.hypot(dx,dy)));
-      animate(card, [
-        { transform: 'translate3d(0,0,0)', easing: ease },
-        { transform: 'translate3d(' + dx*push + 'px,' + dy*push + 'px,165px)' }
-      ], 'add');
-      animate(card, [{ opacity: 1 }, { opacity: .28 }]);
-    }
   } else {
-    animate(deck, [{ opacity: 0 }, { opacity: 0 }]);
     grid.forEach((el,i) => {
       const rect = targets[i];
       const x = cx - rect.x - rect.width/2, y = cy - rect.y - rect.height/2;
@@ -295,7 +284,7 @@ function travel(inspecting: boolean, returning = false) {
   motion[0].onfinish = returning ? release : () => vault.classList.remove('travel');
 }
 
-function open(inspecting: boolean) {
+function open(inspecting: boolean, event?: MouseEvent) {
   if (closing) return;
   const entering = !vault.open;
   const cinematic = !reduced.matches && (inspecting || !phone.matches);
@@ -303,20 +292,28 @@ function open(inspecting: boolean) {
   closing = false;
   vault.classList.toggle('inspect', inspecting);
   if (entering) {
-    origin = document.activeElement as HTMLElement;
-    stop();
+    openedByKeyboard = event?.detail === 0;
+    origin = event?.currentTarget as HTMLElement ?? document.activeElement as HTMLElement;
+    // Prevent the native dialog from restoring a pointer-focused trigger on close.
+    if (!openedByKeyboard) (document.activeElement as HTMLElement | null)?.blur();
+    lower();
     lenis.stop();
-    vault.open = true;
+    vault.classList.toggle('preparing', cinematic);
+    vault.showModal();
+    vault.focus({ preventScroll: true });
     background.forEach(el => el.inert = true);
   }
   if (entering && cinematic) vault.classList.add('preparing');
   if (!entering && cinematic) deck.style.opacity = '0';
   pending = requestAnimationFrame(() => {
     pending = requestAnimationFrame(() => {
-      if (!vault.contains(document.activeElement) || entering) dismiss.focus({ preventScroll: true });
+      if (!vault.contains(document.activeElement)) vault.focus({ preventScroll: true });
       if (cinematic) {
         travel(inspecting);
-        if (!entering) motion.forEach(a => a.finish());
+        if (!entering) {
+          motion.forEach(a => a.finish());
+          camera.cancel();
+        }
       }
     });
   });
@@ -333,25 +330,28 @@ function focusPrint(i: number, glide: boolean) {
   Array.from(caption.children).forEach((el,j) => el.setAttribute('aria-hidden', String(j !== i)));
 }
 
-function inspect(i: number) {
+function placePrints() {
+  sequence = table.map(slot => slot.id);
+  controls[0].disabled = controls[4].disabled = sequence.length < 2;
+  camera.layout(table);
+}
+
+function inspect(i: number, event?: MouseEvent) {
   if (closing) return;
   // The full vault may open a print outside the filter. Reveal its matching fan slot too.
   if (!shown.includes(cards[i])) filterCards(filters[0]);
-  sequence = shown.map(card => cards.indexOf(card));
-  controls[0].disabled = controls[4].disabled = sequence.length < 2;
-  camera.layout(sequence);
-  entry = i;
+  placePrints();
   focusPrint(i,false);
-  open(true);
+  open(true, event);
 }
 function step(direction: number) {
   if (closing || sequence.length < 2) return;
   const next = (sequence.indexOf(chosen) + direction + sequence.length) % sequence.length;
   focusPrint(sequence[next],true);
-  origin = cards[chosen];
+  if (openedByKeyboard) origin = cards[chosen];
 }
-root.querySelector('.vault-launch')!.addEventListener('click', () => open(false));
-root.querySelector('.view-cert')!.addEventListener('click', () => inspect(chosen));
+root.querySelector<HTMLButtonElement>('.vault-launch')!.addEventListener('click', event => open(false, event));
+root.querySelector<HTMLButtonElement>('.view-cert')!.addEventListener('click', event => inspect(chosen, event));
 vault.querySelector('.all-certs')!.addEventListener('click', () => open(false));
 vault.querySelector('.dismiss')!.addEventListener('click', close);
 vault.querySelectorAll('.vault-grid button').forEach((button,i) => button.addEventListener('click', () => inspect(i)));
@@ -361,12 +361,15 @@ controls.forEach((button,i) => button.addEventListener('click', () => {
 }));
 document.addEventListener('keydown', e => {
   if (!vault.open) return;
-  if (e.key === 'Escape') return close();
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    return close();
+  }
   const inspecting = vault.classList.contains('inspect');
   if (e.key === 'Tab') {
     const first = vault.querySelector<HTMLButtonElement>('.all-certs')!;
     const last = inspecting ? controls[controls[4].disabled ? 3 : 4] : vault.querySelector<HTMLButtonElement>('.vault-grid button:last-child')!;
-    if (!vault.contains(document.activeElement) || document.activeElement === (e.shiftKey ? first : last)) {
+    if (document.activeElement === vault || !vault.contains(document.activeElement) || document.activeElement === (e.shiftKey ? first : last)) {
       e.preventDefault();
       (e.shiftKey ? last : first).focus();
     }
@@ -377,6 +380,7 @@ document.addEventListener('keydown', e => {
     step(e.key === 'ArrowLeft' ? -1 : 1);
   }
 });
+vault.addEventListener('cancel', e => { e.preventDefault(); close(); });
 pad.addEventListener('wheel', e => {
   e.preventDefault();
   pan(zoom - e.deltaY * 0.003);
