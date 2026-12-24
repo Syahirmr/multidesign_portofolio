@@ -28,30 +28,30 @@ export function hasFigure(figure: Figure) {
 // Match the descriptions to the images actually shipped under those filenames.
 const captures: Record<string, Pick<Figure, 'alt' | 'caption'>> = {
   '/images/projects/siagabanjir.webp': {
-    alt: 'SiagaBanjir home screen with flood preparedness topics',
-    caption: 'Starting a question from the preparedness guide.',
+    alt: 'Beranda SiagaBanjir dengan topik kesiapsiagaan banjir',
+    caption: 'Memulai pertanyaan dari panduan banjir.',
   },
   '/images/projects/tirai.webp': {
-    alt: 'TIRAI landing page with staff sign-in and donor registration',
-    caption: 'Entry points for staff and donors.',
+    alt: 'Beranda TIRAI dengan akses petugas dan pendaftaran donatur',
+    caption: 'Akses petugas dan donatur.',
   },
   '/images/projects/agentic-campus-similarity.webp': {
-    alt: 'Thesis analysis progress showing an archive scan and a proposal revision',
-    caption: 'Archive review and proposal verification.',
+    alt: 'Pemindaian arsip dan revisi usulan skripsi',
+    caption: 'Pemeriksaan arsip dan usulan.',
   },
 };
 
 const additions: Record<string, Figure> = {
   tirai: {
     kind: 'image', src: '/images/projects/tirai-login.webp', width: 1600, height: 900,
-    alt: 'TIRAI sign-in form with empty username and password fields',
-    caption: 'Signing in to TIRAI.',
+    alt: 'Formulir masuk TIRAI dengan kolom nama pengguna dan kata sandi',
+    caption: 'Masuk ke TIRAI.',
   },
   'coco-colorization': {
     kind: 'comparison', src: '/images/projects/coco-bw.webp',
     compareSrc: '/images/projects/coco-color.webp', width: 799, height: 799,
-    alt: 'A tree in a field in grayscale and with colors predicted by V2',
-    caption: 'Grayscale input and V2 prediction.',
+    alt: 'Pohon di lapangan dalam foto hitam putih dan hasil pewarnaan V2',
+    caption: 'Foto hitam putih dan prediksi V2.',
   },
 };
 

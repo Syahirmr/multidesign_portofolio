@@ -3,18 +3,18 @@ import { journey } from '../data/journey';
 import { available } from '../data/assets';
 
 const steps = [
-  { id: 'mobile', label: 'Mobile & UCD' },
-  { id: 'ml', label: 'Applied ML & Privacy' },
-  { id: 'rag', label: 'Audited RAG & Automation' },
+  { id: 'mobile', label: 'Pahami masalah' },
+  { id: 'ml', label: 'Rancang solusi' },
+  { id: 'rag', label: 'Uji di lapangan' },
 ];
 ---
 <section id="workbench" aria-labelledby="craft">
   <div class="identity">
-    <p class="eyebrow">Bandung · Informatics · AI Systems &amp; Privacy</p>
-    <h2 id="craft">I build AI that can <br />cite its <em>sources<span>.</span></em></h2>
+    <p class="eyebrow">Bandung · Pengembangan produk digital</p>
+    <h2 id="craft">Saya mulai dari <br /><em>kebutuhan pengguna<span>.</span></em></h2>
   </div>
   <div class="progression">
-    <ol class="steps" aria-label="Engineering journey">
+    <ol class="steps" aria-label="Cara saya bekerja">
       {steps.map(({ id, label }) => {
         const photo = journey.find(item => item.storyNode === id && available(item.src));
         return (
@@ -25,6 +25,6 @@ const steps = [
         );
       })}
     </ol>
-    <p class="thesis">Show the evidence. <br /><em>Protect the person<span>.</span></em></p>
+    <p class="thesis">Mudah dipakai. <br /><em>Bisa diandalkan<span>.</span></em></p>
   </div>
 </section>

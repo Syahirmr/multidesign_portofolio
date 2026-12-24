@@ -12,7 +12,7 @@ import Footer from '../components/Footer.astro';
 import ContactModal from '../components/ContactModal.astro';
 ---
 <Layout>
-  <a class="skip-link" href="#main">Skip to content</a>
+  <a class="skip-link" href="#main">Ke konten utama</a>
   <Header />
   <main id="main" tabindex="-1">
     <div class="camera-track">
@@ -32,10 +32,10 @@ import ContactModal from '../components/ContactModal.astro';
   </main>
   <Footer />
   <ContactModal />
-  <dialog id="case-sheet" aria-modal="true" aria-label="Project case study" data-lenis-prevent>
+  <dialog id="case-sheet" aria-modal="true" aria-label="Studi kasus" data-lenis-prevent>
     <div class="sheet-bar">
       <span class="eyebrow"></span>
-      <button class="close-sheet" type="button">Close ×</button>
+      <button class="close-sheet" type="button">Tutup ×</button>
     </div>
     <div class="sheet-content"></div>
   </dialog>
@@ -49,6 +49,6 @@ import ContactModal from '../components/ContactModal.astro';
         observer.disconnect();
         import('../scripts/journey');
       }
-    }, { rootMargin: '650px' }).observe(field);
+    }, { rootMargin: '1400px' }).observe(field);
   </script>
 </Layout>

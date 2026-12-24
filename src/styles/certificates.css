@@ -36,7 +36,7 @@
 .cert { transform-style: preserve-3d; }
 .paper {
   background: var(--white); border-radius: 5px;
-  box-shadow: 0 2px 4px #14141324, 0 16px 28px -11px #14141352, 0 34px 56px -26px #14141342;
+  box-shadow: 0 12px 24px -10px #14141340;
   transform: translateZ(var(--z)) rotateZ(var(--rz)) rotateX(7deg) rotateY(var(--ry));
   transition: transform 410ms cubic-bezier(.2,.78,.18,1), opacity 260ms ease-out;
 }
@@ -118,15 +118,23 @@ html:has(#vault[open]), html.lenis.lenis-stopped:has(#vault[open]) { scrollbar-g
   .print { width: min(91cqw, 113cqh); }
   .cert-caption { font-size: 12px; }
   .filters button, .cert-actions button { font-size: 10px; }
-  .filters button { padding: 11px 9px; }
-  .fan { height: 122vw; min-height: 0; width: 92vw; margin: 42px 0 5vw; }
-  #credentials, #vault { --card-share: .47; }
-  .vault-grid, .fan:not(.ready) { grid-template-columns: repeat(2,1fr); }
-  .vault-grid { width: 100%; gap: 16px 12px; padding-block: 16px; }
+  .filters button { padding: 10px 9px; white-space: nowrap; }
+  .fan { height: min(82vw, 56svh); min-height: 0; width: 92vw; margin: 40px 0 4vw; }
+  #credentials, #vault { --card-share: .28; }
+  .vault-grid, .fan:not(.ready) { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .vault-grid { width: 100%; gap: 18px 14px; padding-block: 18px; }
   .vault-grid img { margin-bottom: 10px; }
   .vault-grid button { font-size: 12px; }
   .inspect-bar { gap: 3px; }
   .inspect-bar button { padding: 8px 10px; }
+}
+@media (width < 640px) {
+  .filters { max-width: calc(100vw - 24px); }
+  .filters button { font-size: 9.5px; padding: 9px 7px; letter-spacing: .015em; }
+  .fan { height: 124vw; width: 92vw; margin: 36px 0 5vw; }
+  #credentials, #vault { --card-share: .44; }
+  .vault-grid, .fan:not(.ready) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .vault-grid { gap: 16px 12px; padding-block: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .paper, .cert-caption span, #vault .zoom-pad * { transition: none !important; }

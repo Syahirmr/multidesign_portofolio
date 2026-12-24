@@ -9,7 +9,7 @@ for (const photo of photos) {
 ---
 {photos.length > 0 && (
   <section id="journey" aria-labelledby="journey-title">
-    <h2 id="journey-title">Field <em>notes<span>.</span></em></h2>
+    <h2 id="journey-title">Kilas <em>balik<span>.</span></em></h2>
     <div class="slip-field">
       {photos.map(photo => (
         <div class:list={['slip-path', { upright: photo.height > photo.width }]}>
@@ -29,12 +29,12 @@ for (const photo of photos) {
         </div>
       ))}
     </div>
-    <dialog id="slip-reader" aria-label="Field notes" aria-modal="true" tabindex="-1" data-lenis-prevent>
+    <dialog id="slip-reader" aria-label="Catatan perjalanan" aria-modal="true" tabindex="-1" data-lenis-prevent>
       <div class="slip-view" aria-live="polite" aria-atomic="true"></div>
       <div class="slip-controls">
-        <button type="button">&larr; Prev</button>
-        <button type="button">Close &times;</button>
-        <button type="button">Next &rarr;</button>
+        <button type="button">&larr; Kembali</button>
+        <button type="button">Tutup &times;</button>
+        <button type="button">Lanjut &rarr;</button>
       </div>
     </dialog>
   </section>

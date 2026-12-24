@@ -35,7 +35,7 @@
   background: #f4f3ef;
   border: 1px solid #14141324;
   border-radius: 3px;
-  box-shadow: 0 2px 3px #1414130b, 0 18px 28px -16px #14141345;
+  box-shadow: 0 12px 24px -14px #14141338;
 }
 .slip-field, .slip-path, .slip-float { pointer-events: none; }
 .slip-float .field-slip { pointer-events: auto; cursor: zoom-in; }
@@ -61,12 +61,27 @@
   letter-spacing: -.015em;
 }
 .slip-story { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .slip-field { perspective: 1400px; }
+  .slip-field.in-view .slip-float {
+    animation: slip-breathe 7s ease-in-out infinite alternate;
+    animation-delay: var(--phase);
+  }
+  .slip-field.paused .slip-float,
+  .lenis-scrolling .slip-field .slip-float { animation-play-state: paused; }
+  @keyframes slip-breathe {
+    from { transform: translate3d(0, -3px, 0) rotateZ(-.32deg); }
+    to { transform: translate3d(0, 3px, 0) rotateZ(.32deg); }
+  }
+}
+@media (min-width: 640px) and (max-width: 899px) {
+  .slip-field { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 24px; }
+}
 @media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
   .slip-field {
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: clamp(48px, 6vw, 100px) 2vw;
     margin-block: clamp(72px, 6.5vw, 116px);
-    perspective: 1400px;
     transform-style: preserve-3d;
   }
   .slip-path { grid-column: span 2; transform-style: preserve-3d; }
@@ -74,16 +89,6 @@
   .slip-path:nth-child(2), .slip-path:nth-child(6) { position: relative; top: -36px; }
   .slip-path:nth-child(4) { position: relative; top: 16px; }
   .slip-path.upright { width: min(94%, 316px); }
-  .slip-float { transform-style: preserve-3d; }
-  .slip-field.in-view .slip-float {
-    animation: slip-breathe 7s ease-in-out infinite alternate;
-    animation-delay: var(--phase);
-  }
-  .slip-field.paused .slip-float { animation-play-state: paused; }
-  @keyframes slip-breathe {
-    from { transform: translate3d(0, -3px, 0) rotateZ(-.32deg); }
-    to { transform: translate3d(0, 3px, 0) rotateZ(.32deg); }
-  }
 }
 /* Keep anchoring disabled through the frame that restores the scrollbar. */
 html:has(#slip-reader[data-lock]) { overflow-anchor: none; }

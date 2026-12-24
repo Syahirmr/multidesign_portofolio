@@ -3,7 +3,7 @@ import { archive } from '../data/projects';
 import { hasFigure } from '../data/assets';
 ---
 <section id="archive" aria-labelledby="archive-title">
-  <h2 id="archive-title">Archive<span>.</span></h2>
+  <h2 id="archive-title">Arsip<span>.</span></h2>
   {archive.map(project => {
     const media = project.figures.find(hasFigure);
     const video = media?.kind === 'video';
@@ -16,7 +16,7 @@ import { hasFigure } from '../data/assets';
           <span>{project.year}</span>
           <strong>{project.title}</strong>
           <span>{project.category}</span>
-          <span>{video ? 'Play ▶' : url ? 'GitHub ↗' : ''}</span>
+          <span>{video ? 'Putar ▶' : url ? 'GitHub ↗' : ''}</span>
           {media && <img class:list={['peek', { portraitClip: video }]}
             src={video ? media.poster : media.src} width={media.width} height={media.height}
             loading="lazy" alt="" />}
@@ -35,7 +35,7 @@ import { hasFigure } from '../data/assets';
       const open = clip.hidden;
       clip.hidden = !open;
       button.setAttribute('aria-expanded', String(open));
-      button.querySelector('span:last-of-type')!.textContent = open ? 'Close ×' : 'Play ▶';
+      button.querySelector('span:last-of-type')!.textContent = open ? 'Tutup ×' : 'Putar ▶';
       if (open) {
         if (!clip.src) clip.src = clip.dataset.src!;
         clip.play().catch(() => { /* Native controls remain available. */ });

@@ -48,7 +48,8 @@ desktop.add('(hover: hover) and (pointer: fine) and (min-width: 769px) and (pref
       owner = host;
       x = tx;
       y = ty;
-      cursor.textContent = host.dataset.cursor!;
+      cursor.textContent = host.dataset.cursor === 'Compare ↔' ? 'Bandingkan ↔'
+        : host.dataset.cursor === 'Play ▶' ? 'Putar ▶' : 'Lihat kasus ↗';
       cursor.classList.add('visible');
     }
     if (!following) {

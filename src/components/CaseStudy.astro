@@ -10,19 +10,19 @@ const pair = project.figures.find(f => f.kind === 'comparison' && hasFigure(f));
 const [hero,...support] = images;
 support.sort((a, b) => Number(b.src.includes('architecture')) - Number(a.src.includes('architecture')));
 const lead = project.leadResult;
-const moments = ['Overview','Architecture','Proof','Trade-offs'];
+const moments = ['Ringkasan','Solusi','Hasil','Batasan'];
 ---
 <article class="case-study">
   <div class="case-camera">
     <div class="lens case-lens" aria-hidden="true"></div>
-    <nav class="case-rail" aria-label="Case chapters">
-      <a href={'/#' + project.slug}>← Selected work</a>
+    <nav class="case-rail" aria-label="Bagian studi kasus">
+      <a href={'/#' + project.slug}>← Proyek pilihan</a>
       <div>
         {moments.map(name => <button>{name}</button>)}
-        <i class="case-progress" aria-hidden="true"></i>
       </div>
+      <i class="case-progress" aria-hidden="true"></i>
     </nav>
-    <section class="beat artifact" aria-label="Overview">
+    <section class="beat artifact" aria-label="Ringkasan">
       <div class="case-heading">
         <p class="eyebrow">{project.category} · {project.year}</p>
         <h1>{project.title}<span>.</span></h1>
@@ -34,11 +34,11 @@ const moments = ['Overview','Architecture','Proof','Trade-offs'];
         <span>{project.reel.value ? project.reel.label : lead.label}</span>
       </div>
     </section>
-    <section class="beat architecture" aria-label="Problem and architecture">
+    <section class="beat architecture" aria-label="Masalah dan solusi">
       <div>
-        <h2>Problem<span>.</span></h2>
+        <h2>Masalah<span>.</span></h2>
         <p>{project.problem}</p>
-        <h3>Architecture &amp; approach</h3>
+        <h3>Solusi</h3>
         <ul>{project.approach.map(step => <li>{step}</li>)}</ul>
       </div>
       {support.length ? <div class="studies">
@@ -47,14 +47,14 @@ const moments = ['Overview','Architecture','Proof','Trade-offs'];
           <figcaption>{f.caption}</figcaption>
         </figure>)}
         {support.length > 1 && <div class="study-controls">
-          <button aria-label="Previous figure">←</button><button aria-label="Next figure">→</button>
+          <button aria-label="Gambar sebelumnya">←</button><button aria-label="Gambar berikutnya">→</button>
         </div>}
-      </div> : <div class="schema"><span class="eyebrow">System flow</span>
+      </div> : <div class="schema"><span class="eyebrow">Alur sistem</span>
         <p>{project.stack.join(' · ')}</p></div>}
     </section>
-    <section class="beat proof" aria-label="Empirical proof">
+    <section class="beat proof" aria-label="Hasil uji">
       <div>
-        <h2>Verified metrics<span>.</span></h2>
+        <h2>Hasil uji<span>.</span></h2>
         {pair ? <CompareSlider pair={pair} /> : <div class="primary-proof">
           <strong>{lead.value}</strong><b>{lead.label}</b><p>{lead.context}</p>
         </div>}
@@ -71,13 +71,13 @@ const moments = ['Overview','Architecture','Proof','Trade-offs'];
         ))}
       </dl>
     </section>
-    <section class="beat decisions" aria-label="Trade-offs and links">
+    <section class="beat decisions" aria-label="Batasan dan tautan">
       <div>
-        <h2>Trade-offs<span>.</span></h2>
+        <h2>Batasan<span>.</span></h2>
         {project.limitations.map(limit => <p>{limit}</p>)}
       </div>
       <div class="case-tools">
-        <h3>Tech stack</h3>
+        <h3>Teknologi</h3>
         <p>{project.stack.join(' · ')}</p>
         <div class="case-links">
           {project.links.map(link => <a class="text-link" href={link.url}>{link.label} ↗</a>)}

@@ -11,7 +11,8 @@ const filters = root.querySelectorAll<HTMLButtonElement>('.filters button');
 const flights = cards.map(card => card.firstElementChild as HTMLElement);
 const papers = cards.map(el => el.querySelector<HTMLElement>('.paper')!);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const phone = matchMedia('(width < 900px)');
+const compact = matchMedia('(width < 900px)');
+const phone = matchMedia('(width < 640px)');
 const mouse = matchMedia('(hover: hover) and (pointer: fine)');
 let shown = cards, chosen = 0;
 let active: HTMLElement | undefined;
@@ -39,14 +40,14 @@ function tilt(_: number, ms: number) {
   if (Math.max(Math.abs(targetX - pitch), Math.abs(targetY - yaw)) < 0.02) stop();
 }
 function raise(card: HTMLElement) {
-  if (card === active || reduced.matches || phone.matches) return;
+  if (card === active || reduced.matches || compact.matches) return;
   lower();
   active = card;
   card.classList.add('raised');
 }
 cards.forEach((card, i) => {
   card.addEventListener('pointermove', e => {
-    if (vault.open || lenis.isScrolling || e.pointerType === 'touch' || !mouse.matches || phone.matches || reduced.matches) return;
+    if (vault.open || lenis.isScrolling || e.pointerType === 'touch' || !mouse.matches || compact.matches || reduced.matches) return;
     const box = card.getBoundingClientRect();
     targetX = (0.5 - (e.clientY - box.top) / box.height) * 12;
     targetY = ((e.clientX - box.left) / box.width - 0.5) * 14;
@@ -89,8 +90,16 @@ function arrange(first?: Positions) {
       x = count % 2 && i === count - 1 ? 50 : i % 2 ? 74 : 26;
       y = 50 + (Math.floor(i / 2) - (rows - 1) / 2) * 24;
       r = i % 2 ? 4 : -4;
+    } else if (compact.matches) {
+      const cols = Math.min(3, count);
+      const tRows = Math.ceil(count / cols);
+      const col = i % cols, tRow = Math.floor(i / cols);
+      const rowLen = tRow === tRows - 1 && count % cols ? count % cols : cols;
+      x = 50 + (col - (rowLen - 1) / 2) * 30;
+      y = 50 + (tRow - (tRows - 1) / 2) * 30;
+      r = (col - (rowLen - 1) / 2) * 5;
     }
-    const row = phone.matches ? Math.floor(i/2) : Number(count === 8 && i >= 5);
+    const row = phone.matches ? Math.floor(i/2) : compact.matches ? Math.floor(i/3) : Number(count === 8 && i >= 5);
     const layer = 10 - i;
     table.push({ id, x, y, angle: r, row, layer });
     // Invert the pre-measured Flip state against the new slot without a second layout pass.
@@ -103,21 +112,22 @@ function arrange(first?: Positions) {
       const dx = rect.x + rect.width / 2 - box.x - box.width * x / 100;
       const dy = rect.y + rect.height / 2 - box.y - box.height * y / 100;
       card.animate([{ transform: 'translate3d(' + dx + 'px,' + dy + 'px,0) ' + pose }, { transform: pose }],
-        { duration: 480, easing: 'cubic-bezier(.2,.8,.25,1)' });
+        { duration: compact.matches ? 340 : 480, easing: 'cubic-bezier(.2,.8,.25,1)' });
     }
     card.style.setProperty('--inset-x', (x < 15 ? 14 : x > 85 ? -14 : 0) + '%');
     card.style.setProperty('--inset-y', (y < 35 ? 13 : y > 65 ? -12 : 0) + '%');
     card.style.zIndex = String(layer);
     card.style.setProperty('--rz', r + 'deg');
     card.style.setProperty('--ry', (50 - x) * 0.16 + 'deg');
-    card.style.setProperty('--z', (phone.matches ? 0 : i === 0 ? 125 : 12 - 10*i) + 'px');
+    const zVal = phone.matches ? (i === 0 ? 48 : 8 - 4*i) : compact.matches ? (i === 0 ? 80 : 10 - 6*i) : (i === 0 ? 125 : 12 - 10*i);
+    card.style.setProperty('--z', zVal + 'px');
   });
   table.sort((a,b) => a.row - b.row || a.x - b.x);
   chosen = cards.indexOf(slots[0]);
 }
 arrange();
 deck.classList.add('ready');
-phone.addEventListener('change', () => {
+for (const q of [phone, compact]) q.addEventListener('change', () => {
   const selected = chosen;
   arrange();
   if (vault.open) {
@@ -130,36 +140,39 @@ phone.addEventListener('change', () => {
 });
 // Read all slot bounds together. FLIP needs no plugin registration or second layout pass.
 function filterCards(button: HTMLButtonElement) {
-  const first = reduced.matches || phone.matches || vault.open ? undefined :
+  const first = reduced.matches || vault.open ? undefined :
     new Map([deck, ...cards].map(el => [el, el.getBoundingClientRect()] as const));
-  shown = cards.filter(card => button === filters[0] || card.dataset.category === button.textContent);
+  shown = cards.filter(card => button === filters[0] || card.dataset.category === button.value);
   filters.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
   arrange(first);
 }
 filters.forEach(button => button.addEventListener('click', () => filterCards(button)));
 
-gsap.matchMedia().add('(min-width: 900px) and (prefers-reduced-motion: no-preference)', () => {
+const credMotion = gsap.matchMedia();
+function bindFanMotion(amp: number) {
   const timeline = gsap.timeline({ scrollTrigger: {
     trigger: root, start: 'top bottom', end: 'bottom top', scrub: true,
     onUpdate: () => { if (active) lower(); },
   } });
   timeline.fromTo(lens, { opacity: 0.96, rotateX: 0, yPercent: 0, transformPerspective: 1400 },
-    { opacity: 0, rotateX: -80, yPercent: -70, duration: 0.38, ease: 'power1.out' }, 0);
+    { opacity: 0, rotateX: -80 * amp, yPercent: -70 * amp, duration: 0.38, ease: 'power1.out' }, 0);
   flights.forEach((el,i) => {
     const side = i % 2 ? 1 : -1;
     const enter = 0.045 + i*0.009, exit = 0.61 + i*0.006;
     // Opacity below 1 flattens a preserve-3d parent. Fade only the paper so
     // crossing the hold zone never changes the flight's perspective context.
-    timeline.fromTo(el, { xPercent: side * (i % 3 ? 80 : -130), yPercent: 95, z: -510, rotateZ: side*23 },
+    timeline.fromTo(el, { xPercent: side * (i % 3 ? 80 : -130) * amp, yPercent: 95 * amp, z: -510 * amp, rotateZ: side*23*amp },
       { xPercent: 0, yPercent: 0, z: 0, rotateZ: 0, duration: 0.34, ease: 'power2.out' }, enter)
       .fromTo(papers[i], { opacity: 0 }, { opacity: 1, duration: 0.34, ease: 'power2.out' }, enter)
-      .to(el, { xPercent: side*80, yPercent: -70, z: -560, rotateZ: -side*17,
+      .to(el, { xPercent: side*80*amp, yPercent: -70*amp, z: -560*amp, rotateZ: -side*17*amp,
         duration: 0.34, ease: 'power1.inOut' }, exit)
       .fromTo(papers[i], { opacity: 1 },
         { opacity: 0, duration: 0.34, ease: 'power1.inOut', immediateRender: false }, exit);
   });
   return lower;
-});
+}
+credMotion.add('(min-width: 900px) and (prefers-reduced-motion: no-preference)', () => bindFanMotion(1));
+credMotion.add('(max-width: 899px) and (prefers-reduced-motion: no-preference)', () => bindFanMotion(0.45));
 
 const vault = document.querySelector<HTMLDialogElement>('#vault')!;
 const pad = vault.querySelector<HTMLElement>('.zoom-pad')!;
@@ -241,7 +254,7 @@ function switchView(inspecting: boolean) {
         const x = source.left - target.left + (source.width - target.width)/2;
         const y = source.top - target.top + (source.height - target.height)/2;
         const inverse = 'translate3d(' + x + 'px,' + y + 'px,0) scale(' + source.width / target.width + ')';
-        const duration = phone.matches ? 330 : 480;
+        const duration = compact.matches ? 340 : 480;
         function move(el: Element, frames: Keyframe[], pseudoElement?: string) {
           tracks.push(el.animate(frames, { duration, pseudoElement, fill: 'both', direction: inspecting ? 'normal' : 'reverse' }));
         }
@@ -297,7 +310,7 @@ function close() {
     return switchView(false);
   }
   const inspecting = vault.classList.contains('inspect');
-  if (reduced.matches || (!inspecting && phone.matches) || vault.classList.contains('preparing')) return release();
+  if (reduced.matches || vault.classList.contains('preparing')) return release();
   closing = true;
   if (!inspecting) {
     if (motion.length) return reverse();
@@ -329,7 +342,8 @@ function travel(inspecting: boolean, returning = false) {
   const overview = inspecting ? [deck, cards[chosen], print].map(el => el.getBoundingClientRect()) : [];
   const cx = document.documentElement.clientWidth / 2, cy = innerHeight / 2;
   const angle = inspecting ? [] : cards.map(card => parseFloat(card.style.getPropertyValue('--rz')));
-  const duration = Math.round((inspecting ? phone.matches ? 340 : 560 : 1000) / (returning ? 1.22 : 1));
+  const baseDuration = inspecting ? (compact.matches ? 340 : 560) : (compact.matches ? 420 : 1000);
+  const duration = Math.round(baseDuration / (returning ? 1.22 : 1));
   function animate(el: Element, frames: Keyframe[]) {
     // A newly targeted exit starts in reverse. Calling finish() first would queue
     // an entrance finish event and close the dialog before the return flight.
@@ -383,7 +397,7 @@ function travel(inspecting: boolean, returning = false) {
 function open(inspecting: boolean, event?: MouseEvent) {
   if (closing) return;
   if (vault.open) return switchView(inspecting);
-  const cinematic = !reduced.matches && (inspecting || !phone.matches);
+  const cinematic = !reduced.matches;
   clearMotion();
   closing = false;
   vault.classList.toggle('inspect', inspecting);
@@ -404,7 +418,7 @@ function open(inspecting: boolean, event?: MouseEvent) {
     });
   });
 }
-for (const query of [phone, reduced]) query.addEventListener('change', () => {
+for (const query of [phone, compact, reduced]) query.addEventListener('change', () => {
   if (switching) {
     switching.closeAfter = false;
     finishSwitch(switching.inspecting);
@@ -416,7 +430,7 @@ function focusPrint(i: number, glide: boolean) {
   chosen = i;
   if (zoom !== 1) controls[2].textContent = '100%';
   zoom = 1;
-  camera.focus(i,glide);
+  camera.focus(i, glide, compact.matches ? 400 : 640);
   Array.from(caption.children).forEach((el,j) => el.setAttribute('aria-hidden', String(j !== i)));
 }
 
@@ -487,7 +501,7 @@ pad.addEventListener('pointermove', e => {
 });
 pad.addEventListener('pointerup', e => {
   const dx = e.clientX - touchX;
-  if (zoom === 1 && e.pointerType === 'touch' && Math.abs(dx) > Math.max(45, Math.abs(e.clientY-touchY)*1.5))
+  if (zoom === 1 && e.pointerType === 'touch' && Math.abs(dx) > Math.max(36, Math.abs(e.clientY-touchY)*1.2))
     step(dx < 0 ? 1 : -1);
 });
 pad.addEventListener('dblclick', () => pan(zoom > 1 ? 1 : 2));

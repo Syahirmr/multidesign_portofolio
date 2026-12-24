@@ -176,7 +176,8 @@ function createRenderer(gl: WebGL2RenderingContext, human: HTMLImageElement, and
       width = w;
       height = h;
       radius = Math.max(56, Math.min(h * 0.16, 166));
-      const dpr = Math.min(window.devicePixelRatio, 2);
+      const dprCap = matchMedia('(pointer: coarse), (max-width: 900px)').matches ? 1.75 : 2;
+      const dpr = Math.min(window.devicePixelRatio || 1, dprCap);
       gl.canvas.width = Math.round(w * dpr);
       gl.canvas.height = Math.round(h * dpr);
       const scale = Math.min(0.34, 384 / Math.max(w, h));
@@ -360,10 +361,11 @@ export function mountHeroWipe(hero: HTMLElement) {
     }
     const dt = Math.min(0.1, Math.max(0.001, deltaMs / 1000));
     if (dirty) {
-      const { clientWidth, clientHeight } = layer;
-      if (!clientWidth || !clientHeight) return pause();
+      const w = layerWidth || layer.clientWidth;
+      const h = layerHeight || layer.clientHeight;
+      if (!w || !h) return pause();
       try {
-        renderer.resize(clientWidth, clientHeight);
+        renderer.resize(w, h);
       } catch (error) {
         console.warn('Hero using crossfade', error);
         return fallback();
@@ -400,9 +402,19 @@ export function mountHeroWipe(hero: HTMLElement) {
     }
   }
 
+  let layerRect: DOMRect | undefined;
+  let layerWidth = 0, layerHeight = 0;
+
+  function cacheRect() {
+    layerRect = layer.getBoundingClientRect();
+  }
+
   function point(event: PointerEvent) {
-    if (diving || !event.isPrimary || selected || (event.pointerType === 'touch' && !event.buttons)) return;
-    const rect = layer.getBoundingClientRect();
+    if (diving || !event.isPrimary || selected) return;
+    if (event.pointerType === 'touch' && event.type === 'pointermove' && !active) return;
+    if (!layerRect || event.type === 'pointerdown' || event.type === 'pointerenter') cacheRect();
+    const rect = layerRect;
+    if (!rect || !rect.width || !rect.height) return;
     targetX = (event.clientX - rect.left) / rect.width;
     targetY = 1 - (event.clientY - rect.top) / rect.height;
     if (!active) {
@@ -432,7 +444,7 @@ export function mountHeroWipe(hero: HTMLElement) {
   button.addEventListener('click', () => {
     selected = !selected;
     button.setAttribute('aria-pressed', String(selected));
-    button.textContent = selected ? 'Show portrait' : 'Reveal Android';
+    button.textContent = selected ? 'Lihat foto' : 'Lihat Android';
     leave();
   }, { signal });
 
@@ -440,21 +452,28 @@ export function mountHeroWipe(hero: HTMLElement) {
   // covered pixels, including when the header changes height at a breakpoint.
   const header = document.querySelector('header')!;
   let intersection: IntersectionObserver;
-  const headerResize = new ResizeObserver(() => {
+  let lastHeaderH = -1;
+  const headerResize = new ResizeObserver(([entry]) => {
+    const h = Math.round(entry.borderBoxSize?.[0]?.blockSize ?? entry.contentRect.height);
+    if (h === lastHeaderH) return;
+    lastHeaderH = h;
     intersection?.disconnect();
     intersection = new IntersectionObserver(entries => {
       visible = entries[entries.length - 1].intersectionRatio >= 0.001;
       wake();
-    }, { rootMargin: `-${header.offsetHeight}px 0px 0px`, threshold: 0.001 });
+    }, { rootMargin: `-${h}px 0px 0px`, threshold: 0.001 });
     intersection.observe(hero);
   });
   headerResize.observe(header);
-  const resize = new ResizeObserver(() => {
+  const resize = new ResizeObserver(([entry]) => {
+    layerWidth = Math.round(entry.contentRect.width);
+    layerHeight = Math.round(entry.contentRect.height);
+    layerRect = undefined;
     dirty = true;
     wake();
   });
   resize.observe(layer);
-  window.addEventListener('resize', wake, { signal });
+  window.addEventListener('resize', () => { layerRect = undefined; wake(); }, { signal });
   document.addEventListener('visibilitychange', wake, { signal });
   reduced.addEventListener('change', configure, { signal });
   canvas.addEventListener('webglcontextlost', event => {

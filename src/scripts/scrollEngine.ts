@@ -49,20 +49,25 @@ reduced.addEventListener('change', () => {
 const header = document.querySelector('header')!;
 const sections = ['hero', 'workbench', 'projects', 'credentials', 'contact'].map(id => document.getElementById(id)!);
 const nav = document.querySelectorAll<HTMLAnchorElement>('header a, .drawer-links a, .switcher a');
+const cards = Array.from(sections[2].querySelectorAll<HTMLElement>('.project'));
+let headerH = 73;
+let trackTravel = 0;
+let deckGeom: { top: number; height: number }[] = [];
 let starts: number[] = [], current = '';
 let spy: IntersectionObserver;
-function sync(y: number) {
-  y += 10;
-  const id = sections[starts.findLastIndex(top => y >= top)]?.id;
-  if (!id || id === current) return;
-  current = id;
-  for (const link of nav) {
-    if (link.hash === '#' + id) link.setAttribute('aria-current', 'location');
-    else link.removeAttribute('aria-current');
-  }
-}
 const track = document.querySelector<HTMLElement>('.camera-track')!;
 let camera: ScrollTrigger | undefined;
+
+function measureLayout() {
+  headerH = header.offsetHeight;
+  trackTravel = track.offsetHeight + headerH - innerHeight;
+  deckGeom = cards.map(card => ({
+    top: parseFloat(getComputedStyle(card).top) || 0,
+    height: card.offsetHeight,
+  }));
+}
+ScrollTrigger.addEventListener('refreshInit', measureLayout);
+measureLayout();
 
 const progress = (p: number, a: number, b: number) => Math.max(0, Math.min(1, (p - a) / (b - a)));
 const smooth = (t: number) => t * t * (3 - 2 * t);
@@ -133,7 +138,7 @@ motion.add('(min-width: 769px) and (min-height: 541px) and (prefers-reduced-moti
     }
   }
 
-  camera = ScrollTrigger.create({ start: 0, scrub: true, end: () => track.offsetHeight + header.offsetHeight - innerHeight,
+  camera = ScrollTrigger.create({ start: 0, scrub: true, end: () => trackTravel,
     onUpdate: render, onRefresh: render });
   render(camera);
   return () => {
@@ -145,30 +150,59 @@ motion.add('(min-width: 769px) and (min-height: 541px) and (prefers-reduced-moti
   };
 });
 
-// Only the surface recedes. Measure the next card's normal-flow marker on refresh
+function sync(y: number) {
+  y += 10;
+  const id = sections[starts.findLastIndex(top => y >= top)]?.id;
+  if (!id || id === current) return;
+  current = id;
+  for (const link of nav) {
+    if (link.hash === '#' + id) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
+}
+
+// Compact viewports keep normal-flow Story Bridge with subtle GPU-only scroll reveals.
+motion.add('((max-width: 768px) or (max-height: 540px)) and (prefers-reduced-motion: no-preference)', () => {
+  const bench = sections[1];
+  const nodes = Array.from(bench.querySelectorAll<HTMLElement>('.identity, .steps li, .thesis'));
+  const triggers = nodes.map((el, i) => gsap.fromTo(el,
+    { opacity: 0.25, y: i === 0 ? 18 : 14 },
+    { opacity: 1, y: 0, ease: 'power1.out', scrollTrigger: {
+      trigger: el, start: 'top 92%', end: 'top 62%', scrub: true,
+    } }));
+  return () => {
+    triggers.forEach(t => { t.scrollTrigger?.kill(); t.kill(); });
+    nodes.forEach(el => el.removeAttribute('style'));
+  };
+});
+
+// Only the surface recedes. Measure the next card's normal-flow marker on refreshInit
 // so sticky positioning never feeds back into scroll progress or anchor jumps.
-motion.add('(min-width: 900px) and (min-height: 600px) and (prefers-reduced-motion: no-preference)', () => {
-  const cards = Array.from(sections[2].querySelectorAll<HTMLElement>('.project'));
+motion.add('(min-height: 501px) and (prefers-reduced-motion: no-preference)', () => {
   const cleanup = cards.slice(0, -1).map((card, i) => {
     const next = cards[i + 1];
     const paper = card.querySelector<HTMLElement>('.folio')!;
-    const top = () => parseFloat(getComputedStyle(next).top);
+    const dim = paper.querySelector<HTMLElement>('.dim')!;
+    let lastP = -1;
     ScrollTrigger.create({
       trigger: next.previousElementSibling!,
-      start: () => 'top ' + (top() + next.offsetHeight),
-      end: () => 'top ' + top(),
+      start: () => 'top ' + ((deckGeom[i + 1]?.top ?? 0) + (deckGeom[i + 1]?.height ?? 0)),
+      end: () => 'top ' + (deckGeom[i + 1]?.top ?? 0),
       scrub: true,
       onUpdate({ progress }) {
+        if (Math.abs(progress - lastP) < 0.001 && progress !== 0 && progress !== 1) return;
+        lastP = progress;
         // Keep covered controls out of the tab order until the card reappears.
-        if (card.inert !== (progress === 1)) card.inert = progress === 1;
-        paper.style.transform = 'scale(' + (1 - 0.06 * progress) + ')';
-        paper.style.setProperty('--dim', String(0.14 * progress));
+        const covered = progress === 1;
+        if (card.inert !== covered) card.inert = covered;
+        paper.style.transform = progress === 0 ? '' : 'scale(' + (1 - 0.06 * progress).toFixed(4) + ')';
+        dim.style.opacity = progress === 0 ? '' : (0.14 * progress).toFixed(4);
       },
     });
     return () => {
       card.inert = false;
       paper.style.removeProperty('transform');
-      paper.style.removeProperty('--dim');
+      dim.style.removeProperty('opacity');
     };
   });
   return () => cleanup.forEach(reset => reset());
@@ -182,8 +216,9 @@ ScrollTrigger.create({
     if (camera && y < starts[2]) sync(y);
   },
   onRefresh() {
-    const offset = header.offsetHeight;
-    starts = sections.map(section => section.getBoundingClientRect().top + window.scrollY - offset);
+    const offset = headerH;
+    const scrollTop = window.scrollY;
+    starts = sections.map(section => section.getBoundingClientRect().top + scrollTop - offset);
     if (camera) {
       starts[0] = 0;
       starts[1] = camera.end * (0.185 / 0.4);
@@ -198,10 +233,13 @@ ScrollTrigger.create({
 
 function go(target: HTMLElement, immediate = reduced.matches) {
   // Primary anchors were measured together on refresh, before the drawer changed overflow.
-  let top = starts[sections.indexOf(target)] ?? (window.scrollY + target.getBoundingClientRect().top - header.offsetHeight);
+  let top = starts[sections.indexOf(target)] ?? (window.scrollY + target.getBoundingClientRect().top - headerH);
   if (target === sections[0]) top = 0;
   if (camera && target === sections[1]) top = camera.end * (0.24 / 0.4);
-  if (target.matches('.landing')) top -= parseFloat(getComputedStyle(target).scrollMarginTop);
+  if (target.matches('.landing')) {
+    const idx = Math.max(0, Number(target.style.getPropertyValue('--level')) || 0);
+    top -= (deckGeom[idx]?.top ?? 0) - headerH;
+  }
   if (!immediate) prime();
   lenis.scrollTo(Math.max(0, Math.round(top)), {
     immediate, duration: 1.05, easing: t => 1 - (1 - t) ** 4,

@@ -5,8 +5,6 @@ import { lenis } from './scrollEngine';
 const field = document.querySelector<HTMLElement>('.slip-field')!;
 const slips = Array.from(field.querySelectorAll<HTMLAnchorElement>('.field-slip'));
 const reader = document.querySelector<HTMLDialogElement>('#slip-reader')!;
-// Keep the fixed reader outside the field's perspective and isolate the page while open.
-document.body.append(reader);
 const background = document.querySelectorAll<HTMLElement>('body > :is(.skip-link,header,main,footer)');
 const view = reader.querySelector<HTMLElement>('.slip-view')!;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -18,26 +16,32 @@ const poses = [
   [32, -6, 9, -4], [-96, 7, -7, 6], [6, -4, -12, -5],
 ];
 
-gsap.matchMedia().add('(min-width: 900px) and (prefers-reduced-motion: no-preference)', () => {
+const journeyMotion = gsap.matchMedia();
+function bindJourneyMotion(amp: number) {
   const controller = new AbortController();
   const { signal } = controller;
   const prints = slips.map((slip, i) => {
     const path = slip.parentElement!.parentElement!;
     path.style.setProperty('--phase', -i * 2.1 + 's');
-    return { slip, path, pose: poses[i % poses.length], lift: 0, dim: 0, x: 0, y: 0 };
+    return { slip, path, pose: poses[i % poses.length], lift: 0, dim: 0, x: 0, y: 0, lastOp: '' };
   });
   let travel = 0, visible = false, running = false;
   let hover = -1, pitch = 0, yaw = 0;
 
   function paint() {
-    prints.forEach(({ path, slip, pose: [z, rx, ry, rz], lift, dim, x, y }) => {
+    prints.forEach((p) => {
+      const { path, slip, pose: [z, rx, ry, rz], lift, dim, x, y } = p;
       const rest = 1 - lift;
-      const depth = z * rest + 110 * lift - dim * 48;
-      const drift = -travel * (z + 28) * 0.82;
-      path.style.transform = 'translate3d(0,' + drift + 'px,' + depth + 'px)';
-      slip.style.transform = 'rotateX(' + (rx * rest + x) + 'deg) rotateY(' +
-        ((ry + travel * 4) * rest + y) + 'deg) rotateZ(' + ((rz - travel * 3) * rest) + 'deg)';
-      slip.style.opacity = String(1 - dim * 0.34);
+      const depth = (z * rest + 110 * lift - dim * 48) * amp;
+      const drift = -travel * (z + 28) * 0.82 * amp;
+      path.style.transform = 'translate3d(0,' + drift.toFixed(2) + 'px,' + depth.toFixed(2) + 'px)';
+      slip.style.transform = 'rotateX(' + ((rx * rest + x) * amp).toFixed(2) + 'deg) rotateY(' +
+        (((ry + travel * 4) * rest + y) * amp).toFixed(2) + 'deg) rotateZ(' + (((rz - travel * 3) * rest) * amp).toFixed(2) + 'deg)';
+      const nextOp = (1 - dim * 0.34).toFixed(3);
+      if (nextOp !== p.lastOp) {
+        p.lastOp = nextOp;
+        slip.style.opacity = nextOp;
+      }
     });
   }
   function stop() {
@@ -96,10 +100,11 @@ gsap.matchMedia().add('(min-width: 900px) and (prefers-reduced-motion: no-prefer
     field.classList.toggle('paused', reader.open);
     reset();
   }
+  const navH = innerWidth <= 920 ? 59 : 73;
   const observer = new IntersectionObserver(entries => {
     visible = entries[entries.length - 1].isIntersecting;
     sync();
-  }, { rootMargin: '-' + document.querySelector('header')!.offsetHeight + 'px 0px 0px' });
+  }, { rootMargin: '-' + navH + 'px 0px 0px' });
   observer.observe(field);
   document.addEventListener('visibilitychange', sync, { signal });
   const modal = new MutationObserver(sync);
@@ -126,7 +131,10 @@ gsap.matchMedia().add('(min-width: 900px) and (prefers-reduced-motion: no-prefer
       slip.removeAttribute('style');
     }
   };
-});
+}
+journeyMotion.add('(min-width: 900px) and (prefers-reduced-motion: no-preference)', () => bindJourneyMotion(1));
+journeyMotion.add('(min-width: 640px) and (max-width: 899px) and (prefers-reduced-motion: no-preference)', () => bindJourneyMotion(0.55));
+journeyMotion.add('(max-width: 639px) and (prefers-reduced-motion: no-preference)', () => bindJourneyMotion(0.35));
 
 let index = 0, keyboard = false, closing = false;
 let origin: HTMLElement;
@@ -163,6 +171,8 @@ function openSlip(i: number, event: MouseEvent) {
   if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
   if (reader.open || closing) return;
+  // Move outside the field's perspective only when opened, never mid-scroll on lazy load.
+  if (reader.parentElement !== document.body) document.body.append(reader);
   index = i;
   keyboard = event.detail === 0;
   origin = slips[i];
@@ -242,6 +252,19 @@ controls[1].onclick = closeSlip;
 controls[2].onclick = () => change(1);
 reader.addEventListener('click', e => { if (e.target === reader) closeSlip(); });
 reader.addEventListener('cancel', e => { e.preventDefault(); closeSlip(); });
+let swipeX = 0, swipeY = 0;
+reader.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'touch') return;
+  swipeX = e.clientX;
+  swipeY = e.clientY;
+});
+reader.addEventListener('pointerup', e => {
+  if (e.pointerType !== 'touch' || !reader.open) return;
+  const dx = e.clientX - swipeX;
+  if (Math.abs(dx) > Math.max(40, Math.abs(e.clientY - swipeY) * 1.2)) {
+    change(dx < 0 ? 1 : -1);
+  }
+});
 document.addEventListener('keydown', e => {
   if (!reader.open) return;
   if (e.key === 'Escape') {

@@ -6,7 +6,7 @@
 }
 .case-study { --bar: var(--header); position: relative; }
 #case-sheet .case-study { --bar: 64px; }
-.case-camera { position: relative; padding-inline: var(--gutter); }
+.case-camera { position: relative; padding-inline: var(--edge); }
 .case-lens { position: fixed; }
 .case-rail, .case-nav, .case-links, .case-rail div { display: flex; align-items: center; gap: 24px; }
 .case-rail, .case-nav { justify-content: space-between; border-bottom: 1px solid #14141332; }
@@ -68,7 +68,7 @@
 .spatial .case-rail { height: var(--rail); }
 .spatial .case-rail div { display: flex; }
 .spatial .beat {
-  position: absolute; inset: var(--rail) var(--gutter) 0; align-content: center; border: 0; padding: 2svh 0;
+  position: absolute; inset: var(--rail) var(--edge) 0; align-content: center; border: 0; padding: 2svh 0;
   font-size: clamp(13px,min(1.15vw,1.94svh),20px); line-height: 1.38; transform-style: preserve-3d;
 }
 .spatial .beat:not(:first-of-type) { visibility: hidden; }
@@ -85,11 +85,13 @@
   .spatial .beat dd strong { font-size: 1.35em; }
 }
 @media (max-width: 899px) {
+  .case-rail { position: sticky; top: var(--bar); z-index: 3; margin-inline: calc(-1 * var(--edge)); padding-inline: var(--edge); background: var(--paper); }
   .beat { display: flex; flex-direction: column; align-items: stretch; gap: 24px; }
   .case-nav { flex-wrap: wrap; }
   .case-nav a:last-child { margin-left: auto; }
   .case-tools { padding: 20px; }
-  .hero-stat strong { font-size: 10vw; }
+  .hero-stat { flex-wrap: wrap; gap: 10px 18px; }
+  .hero-stat strong { font-size: clamp(28px, 10vw, 48px); white-space: normal; }
   .proof .compare { width: 100%; }
   .proof h2 { margin-bottom: 28px; }
 }

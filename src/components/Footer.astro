@@ -3,14 +3,14 @@ import { github, gumroad } from '../data/projects';
 import ResumeLink from './ResumeLink.astro';
 ---
 <footer id="contact" class="chapter">
-  <p class="eyebrow">Contact</p>
+  <p class="eyebrow">Kontak</p>
   <h2>Syahir Mohamad<br />Ramdhan<span>.</span></h2>
-  <p>Software Engineer · Bandung, Indonesia</p>
+  <p>Pengembang perangkat lunak · Bandung</p>
   <div class="links">
-    <button class="cta" data-magnet aria-haspopup="dialog" aria-controls="contact-dialog"><span>Get in touch ↗</span></button>
+    <button class="cta" data-magnet aria-haspopup="dialog" aria-controls="contact-dialog"><span>Hubungi saya ↗</span></button>
     <a href={github} data-magnet><span>GitHub ↗</span></a>
     <a href={gumroad} data-magnet><span>Gumroad ↗</span></a>
     <ResumeLink />
   </div>
-  <a class="text-link" href={Astro.url.pathname === '/' ? '#hero' : '#main'}>Back to top ↑</a>
+  <a class="text-link" href={Astro.url.pathname === '/' ? '#hero' : '#main'}>Ke atas ↑</a>
 </footer>

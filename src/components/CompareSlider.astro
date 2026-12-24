@@ -4,15 +4,15 @@ interface Props { pair: Figure }
 const { pair } = Astro.props;
 ---
 <div class="compare" data-cursor="Compare ↔">
-  <img src={pair.src} width={pair.width} height={pair.height} alt="Grayscale input" loading="lazy" />
-  <img src={pair.compareSrc} width={pair.width} height={pair.height} alt="V2 color prediction" loading="lazy" />
+  <img src={pair.src} width={pair.width} height={pair.height} alt="Foto hitam putih" loading="lazy" />
+  <img src={pair.compareSrc} width={pair.width} height={pair.height} alt="Hasil pewarnaan V2" loading="lazy" />
   <span aria-hidden="true">↔</span>
-  <input type="range" min="0" max="100" value="50" aria-label="Grayscale input versus predicted color" aria-valuetext="50% grayscale" />
+  <input type="range" min="0" max="100" value="50" aria-label="Bandingkan foto hitam putih dan hasil pewarnaan" aria-valuetext="50% hitam putih" />
 </div>
 <script>
   document.addEventListener('input', ({ target }) => {
     if (!(target instanceof HTMLInputElement) || !target.matches('.compare input')) return;
     target.parentElement!.style.setProperty('--split', target.value + '%');
-    target.setAttribute('aria-valuetext', target.value + '% grayscale');
+    target.setAttribute('aria-valuetext', target.value + '% hitam putih');
   });
 </script>

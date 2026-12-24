@@ -74,10 +74,10 @@ export function makeCamera(pad: HTMLElement, deck: HTMLElement, reduced: MediaQu
   }
 
   let focused = 0;
-  function focus(i: number, glide: boolean) {
+  function focus(i: number, glide: boolean, glideMs = 640) {
     focused = i;
     images.forEach((img,j) => img.setAttribute('aria-hidden', String(j !== i)));
-    fly(positions[i], glide ? 640 : 0, .15);
+    fly(positions[i], glide ? glideMs : 0, .15);
   }
   // Pull back to the whole table, preserving its real offset in the viewport.
   function dive(table: DOMRect, card: DOMRect, view: DOMRect, duration: number, returning: boolean) {

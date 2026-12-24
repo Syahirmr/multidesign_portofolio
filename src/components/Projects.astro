@@ -2,9 +2,9 @@
 import { flagships } from '../data/projects';
 import ProjectRow from './ProjectRow.astro';
 ---
-<section id="projects" aria-label="Selected work">
-  <nav class="rail" aria-label="Select project">
-    <div class="eyebrow">Selected work</div>
+<section id="projects" aria-label="Proyek pilihan">
+  <nav class="rail" aria-label="Pilih proyek">
+    <div class="eyebrow">Proyek pilihan</div>
     <div class="stops">
       {flagships.map(project => (
         <a href={'#' + project.slug} aria-label={project.title} title={project.title}></a>

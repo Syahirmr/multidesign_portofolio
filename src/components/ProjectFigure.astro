@@ -13,7 +13,7 @@ const max = graphic.kind === 'bars' ? Math.max(...graphic.series.map(([, value])
   ) : graphic.kind === 'count' ? (
     <div class="plot">
       <div class="plot-key eyebrow">
-        <span>{graphic.hits} {graphic.hits === graphic.total ? 'passed' : 'hits'}</span>
+        <span>{graphic.hits} {graphic.hits === graphic.total ? 'lulus' : 'tepat'}</span>
         <span>{graphic.total} total</span>
       </div>
       <div class="tally" aria-hidden="true">
@@ -31,7 +31,7 @@ const max = graphic.kind === 'bars' ? Math.max(...graphic.series.map(([, value])
     </div>
   ) : (
     <div class="plot">
-      <p class="eyebrow">Workflow schematic</p>
+      <p class="eyebrow">Alur kerja</p>
       <ol class="process">
         {graphic.steps.map(step => <li>{step}</li>)}
       </ol>

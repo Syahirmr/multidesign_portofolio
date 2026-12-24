@@ -1,9 +1,10 @@
 .dock-sensor { position: absolute; top: 0; height: 48px; width: 1px; pointer-events: none; }
 .site-header {
   --snap: 260ms cubic-bezier(.22,1,.36,1);
-  --inset: clamp(8px, 2.8vw, 64px);
+  --edge: max(var(--gutter), calc((100% - var(--max-w)) / 2));
+  --inset: max(clamp(8px, 2.8vw, 64px), calc(var(--edge) - 24px));
   position: sticky; top: 0; z-index: 5; height: var(--nav-h);
-  display: flex; align-items: center; padding-inline: var(--gutter);
+  display: flex; align-items: center; padding-inline: var(--edge);
   isolation: isolate;
 }
 .site-header::before, .site-header::after {
@@ -26,7 +27,7 @@
 #clock { margin-left: auto; margin-right: 124px; font-size: 11px; letter-spacing: .055em; }
 .pill {
   --cell: clamp(98px, 8.5vw, 142px);
-  position: absolute; inset: 0 var(--gutter); pointer-events: none;
+  position: absolute; inset: 0 var(--edge); pointer-events: none;
   display: flex; justify-content: center; align-items: center; font-size: 14px;
 }
 .pill a, .drawer-links a { display: flex; align-items: center; justify-content: center; pointer-events: auto; }

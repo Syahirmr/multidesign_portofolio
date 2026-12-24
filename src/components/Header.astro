@@ -1,32 +1,39 @@
 ---
 import NavMenu from './NavMenu.astro';
 import '../styles/header.css';
-import drawer from '../scripts/drawer.js?url&no-inline';
 ---
 <div class="dock-sensor" aria-hidden="true"></div>
 <header class="site-header">
-  <a class="brand" href={Astro.url.pathname === '/' ? '#hero' : '/#hero'} aria-label="Syahir Ramdhan, home">SR<span>.</span></a>
+  <a class="brand" href={Astro.url.pathname === '/' ? '#hero' : '/#hero'} aria-label="Syahir Ramdhan, beranda">SR<span>.</span></a>
   <NavMenu />
-  <time id="clock" aria-label="Local time in Bandung"></time>
-  <button class="menu-open" data-module={drawer} type="button" aria-controls="drawer" aria-haspopup="dialog">Menu <span aria-hidden="true"></span></button>
+  <time id="clock" aria-label="Waktu di Bandung"></time>
+  <button class="menu-open" type="button" aria-controls="drawer" aria-haspopup="dialog" aria-expanded="false">Menu <span aria-hidden="true"></span></button>
   <div style="animation: reading auto linear both; animation-timeline: scroll(root)" class="thread" aria-hidden="true"></div>
 </header>
-<dialog id="drawer" aria-label="Navigation" aria-modal="true" tabindex="-1" data-lenis-prevent>
-  <button type="button">Close &times;</button>
+<dialog id="drawer" aria-label="Navigasi" aria-modal="true" tabindex="-1" data-lenis-prevent>
+  <button type="button">Tutup &times;</button>
   <NavMenu mobile />
   <p>Syahir Ramdhan<span>.</span></p>
 </dialog>
-<script is:inline type="module">
-  const site = document.querySelector('header');
-  new IntersectionObserver(([e]) => site.classList.toggle('docked', !e.isIntersecting))
-    .observe(document.querySelector('.dock-sensor'));
+<script>
+  const site = document.querySelector<HTMLElement>('header.site-header')!;
+  const sensor = document.querySelector('.dock-sensor');
+  if (sensor) {
+    new IntersectionObserver(([e]) => site.classList.toggle('docked', !e.isIntersecting)).observe(sensor);
+  }
+  const clock = site.querySelector('time');
   function tick() {
-    site.querySelector('time').textContent = 'BDG · ' + new Date().toLocaleTimeString('en-GB', {
-      timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit'
-    }) + ' WIB';
+    if (clock) {
+      clock.textContent = 'BDG · ' + new Date().toLocaleTimeString('en-GB', {
+        timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit',
+      }) + ' WIB';
+    }
     setTimeout(tick, 60000 - Date.now() % 60000);
   }
   tick();
-  const button = site.querySelector('button');
-  button.onclick = async e => (await import(button.dataset.module)).openMenu(!e.detail);
+  const button = site.querySelector<HTMLButtonElement>('.menu-open')!;
+  button.addEventListener('click', async e => {
+    const { openMenu } = await import('../scripts/drawer');
+    openMenu(!e.detail);
+  });
 </script>
