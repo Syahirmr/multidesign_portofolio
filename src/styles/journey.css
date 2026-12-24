@@ -32,10 +32,10 @@
   gap: 14px;
   padding: 18px;
   color: var(--ink);
-  background: #f4f3ef;
-  border: 1px solid #14141324;
+  background: var(--surface);
+  border: 1px solid #12121224;
   border-radius: 3px;
-  box-shadow: 0 12px 24px -14px #14141338;
+  box-shadow: 0 12px 24px -14px #12121238;
 }
 .slip-field, .slip-path, .slip-float { pointer-events: none; }
 .slip-float .field-slip { pointer-events: auto; cursor: zoom-in; }
@@ -55,7 +55,7 @@
 .slip-heading span { grid-column: 1 / -1; color: var(--muted); }
 .field-slip img { display: block; width: 100%; height: auto; }
 .slip-caption {
-  border-top: 1px dashed #14141355;
+  border-top: 1px dashed #12121255;
   padding-top: 12px;
   font: 13px/1.35 Arial, sans-serif;
   letter-spacing: -.015em;
@@ -106,7 +106,7 @@ html:has(#slip-reader[open]), html.lenis.lenis-stopped:has(#slip-reader[open]) {
   max-width: none;
   max-height: none;
   padding: 16px;
-  background: #14141380;
+  background: #12121280;
   border: 0;
   border-radius: 0;
   overscroll-behavior: contain;
@@ -118,12 +118,12 @@ html:has(#slip-reader[open]), html.lenis.lenis-stopped:has(#slip-reader[open]) {
   gap: 16px;
 }
 .slip-view { width: min(100%, var(--size)); }
-.slip-view .field-slip { box-shadow: 0 18px 56px #14141338; }
+.slip-view .field-slip { box-shadow: 0 18px 56px #12121238; }
 .slip-view .slip-story { display: block; font-size: 15px; max-width: 65ch; }
 .slip-view .slip-caption { font-size: 15px; }
 .slip-controls { display: flex; padding: 3px; border-radius: 28px; background: var(--ink); color: var(--white); }
 .slip-controls button { min-height: 44px; padding: 8px 16px; font-size: 14px; border-radius: 24px; }
 .slip-controls button:focus-visible { outline: 1px solid var(--white); outline-offset: -4px; }
 @media (hover: hover) {
-  .slip-controls button:hover { background: #ffffff24; }
+  .slip-controls button:hover { background: var(--accent-cobalt); }
 }

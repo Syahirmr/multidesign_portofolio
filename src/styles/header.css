@@ -14,8 +14,8 @@
 .site-header::before { inset: 0; background: var(--paper); border-bottom: 1px solid var(--line); }
 .site-header::after {
   inset: 7px var(--inset); border-radius: 16px;
-  background: rgb(216 216 214 / .78); backdrop-filter: blur(12px);
-  border: 1px solid rgb(20 20 19 / .12); box-shadow: 0 7px 22px -12px #14141344;
+  background: rgb(244 241 234 / .78); backdrop-filter: blur(12px);
+  border: 1px solid rgb(18 18 18 / .12); box-shadow: 0 7px 22px -12px #12121244;
   opacity: 0; transform: translateY(-4px) scaleX(1.025);
 }
 .docked::before { opacity: 0; }
@@ -37,13 +37,13 @@
 .roll > span::after { position: absolute; top: 100%; left: 0; content: attr(data-label); }
 a:is(:hover,:focus-visible) > .roll > span { transform: translateY(-100%); }
 .pill a:last-child, .menu-open {
-  border: 0; border-radius: 40px; background: var(--ink); color: var(--paper);
+  border: 0; border-radius: 40px; background: var(--accent-cobalt); color: var(--surface);
   font-size: 13px; height: 36px; width: 104px; gap: 10px;
 }
 .pill a:last-child { position: absolute; right: 0; }
 .pill a:last-child > span + span { transition: transform var(--snap); }
 .pill a:last-child:is(:hover,:focus-visible) > span + span { transform: translate(2px,-2px); }
-.pill a:last-child[aria-current] > span + span { color: var(--rust); }
+.pill a:last-child[aria-current] > span + span { color: var(--accent-yellow); }
 .pill::after {
   content: ''; position: absolute; top: calc(50% + 14px); width: 26px; height: 2px;
   background: var(--rust); opacity: 0; transform: translateX(calc(-1 * var(--cell)));
@@ -84,7 +84,7 @@ html:has(#drawer[open]) { scrollbar-gutter: stable; }
 #drawer p span, .drawer-links [aria-current] { color: #9d4211; }
 .drawer-links { margin-block: auto; }
 .drawer-links a {
-  border-top: 1px solid #14141335; justify-content: space-between; padding: 1.6svh 0;
+  border-top: 1px solid #12121235; justify-content: space-between; padding: 1.6svh 0;
   font-size: clamp(32px, 10.5vw, 62px); letter-spacing: -.055em; font-weight: 600;
 }
 #drawer[open] a { animation: menu-enter .38s cubic-bezier(.22,1,.36,1) both; }

@@ -75,12 +75,10 @@ const motion = gsap.matchMedia();
 motion.add('(min-width: 769px) and (min-height: 541px) and (prefers-reduced-motion: no-preference)', () => {
   track.classList.add('is-pinned');
   const find = (s: string) => track.querySelector<HTMLElement>(s)!;
-  const hero = find('.hero-track'), portrait = find('.portrait'), title = find('.hero-title');
-  const watermark = find('.watermark'), veil = find('.curtain'), bench = sections[1];
+  const hero = find('.hero-track'), title = find('.hero-title');
+  const veil = find('.curtain'), bench = sections[1];
   const identity = find('.identity'), progression = find('.progression'), thesis = find('.thesis');
   const steps = track.querySelectorAll<HTMLElement>('.steps li');
-  const [human, android] = track.querySelectorAll<HTMLImageElement>('.portrait-depth img');
-  const reveal = find('.portrait-reveal');
   const styled = new Set<HTMLElement>();
   function place(node: HTMLElement, opacity: number, x = 0, scale = 1, y = 0) {
     styled.add(node);
@@ -108,11 +106,6 @@ motion.add('(min-width: 769px) and (min-height: 541px) and (prefers-reduced-moti
     visible(bench, benchOpen);
     visible(veil, cover > 0 && p < 0.4);
     if (!heroHidden) {
-      const mix = reveal.getAttribute('aria-pressed') === 'true' ? 1 : progress(p, 0.02, 0.14);
-      human.style.opacity = p ? String(1 - mix) : '';
-      android.style.opacity = p ? String(mix) : '';
-      place(portrait, 1, -8 * dive, 1 + dive * 0.18, dive * 2);
-      place(watermark, 1 - dive, 6 * dive, 1 - dive * 0.12, -20 * dive);
       place(title, 1 - smooth(progress(p, 0.02, 0.125)), -9 * dive, 1, -14 * dive);
     }
     if (cover > 0 && p < 0.4) {
@@ -146,7 +139,6 @@ motion.add('(min-width: 769px) and (min-height: 541px) and (prefers-reduced-moti
     track.classList.remove('is-pinned');
     hero.inert = false;
     styled.forEach(el => el.removeAttribute('style'));
-    human.style.opacity = android.style.opacity = '';
   };
 });
 

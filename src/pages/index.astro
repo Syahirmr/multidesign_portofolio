@@ -13,6 +13,7 @@ import ContactModal from '../components/ContactModal.astro';
 ---
 <Layout>
   <a class="skip-link" href="#main">Ke konten utama</a>
+  <canvas id="retro-stage" aria-hidden="true"></canvas>
   <Header />
   <main id="main" tabindex="-1">
     <div class="camera-track">
@@ -43,6 +44,15 @@ import ContactModal from '../components/ContactModal.astro';
   <script>
     import '../scripts/scrollEngine';
     import '../scripts/spatialMotion';
+    // Defer the WebGL payload until the document has painted.
+    requestAnimationFrame(() => requestAnimationFrame(async () => {
+      const { mountStage } = await import('../scripts/scene3d/stage');
+      const dispose = mountStage();
+      window.addEventListener('pagehide', e => {
+        if (!e.persisted) dispose?.();
+      });
+      document.addEventListener('astro:before-swap', () => dispose?.(), { once: true });
+    }));
     const field = document.getElementById('journey');
     if (field) new IntersectionObserver(([entry], observer) => {
       if (entry.isIntersecting) {
