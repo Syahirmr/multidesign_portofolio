@@ -3,24 +3,31 @@
 .cert-room {
   position: relative; display: grid; grid-template-rows: auto auto 1fr auto; justify-items: center;
   min-height: calc(100svh - var(--header)); padding: 5svh 0 4svh;
-  background: radial-gradient(ellipse at 50% 40%, #f5f5f177, transparent 65%);
+  background: radial-gradient(ellipse at 50% 40%, rgb(255 255 255 / .56), transparent 65%);
 }
 .cert-room::before {
   content: ''; position: absolute; inset: 20% 0 0; pointer-events: none;
-  background: linear-gradient(90deg,#1212120c 1px,transparent 1px), linear-gradient(#1212120c 1px,transparent 1px);
-  background-size: 10vw 9svh; mask-image: radial-gradient(ellipse,#000 38%,transparent 73%);
+  background: linear-gradient(90deg,rgb(18 18 18 / .045) 1px,transparent 1px), linear-gradient(rgb(18 18 18 / .045) 1px,transparent 1px);
+  background-size: 64px 64px; mask-image: radial-gradient(ellipse,#000 38%,transparent 73%);
 }
 /* The global scroll padding already reserves the navbar. Keep the room below
    it for the last header-height of travel, including direct section jumps. */
 #credentials::after { content: ''; display: block; height: var(--header); }
 .cert-room { position: sticky; top: var(--header); }
 #credentials h2 { scroll-margin-top: 24px; font-size: clamp(32px, 3.2vw, 64px); text-align: center; line-height: 1.06; letter-spacing: -.06em; padding-inline: 4vw; }
-.filters { display: flex; align-items: center; margin-top: 2.4svh; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 32px; z-index: 3; }
+.filters { display: flex; align-items: center; margin-top: 2.4svh; padding: 4px; background: var(--surface); border: 1px solid #12121244; box-shadow: 0 2px 0 var(--surface-muted); border-radius: 32px; z-index: 3; }
 .filters button, .cert-actions button, .vault-bar, .inspect-bar {
   font: 12px Consolas, monospace; letter-spacing: .035em; text-transform: uppercase;
 }
 .filters button { padding: 9px clamp(10px,1.25vw,22px); border-radius: 22px; border: 0; background: none; }
-.filters [aria-pressed=true], .vault-launch { background: var(--accent-cobalt); color: var(--white); }
+.filters [aria-pressed=true] { background: var(--ink); color: var(--surface); }
+.filters [aria-pressed=true]:nth-child(2) { background: var(--accent-cobalt); }
+.filters [aria-pressed=true]:nth-child(3) { background: var(--accent-yellow); color: var(--ink); }
+.filters [aria-pressed=true]:nth-child(4) { background: var(--accent-green); color: var(--ink); }
+.filters button[aria-pressed=false]:hover { background: var(--surface-muted); }
+.view-cert { border-bottom: 2px solid var(--accent-orange); }
+.vault-launch { background: var(--accent-cobalt); color: var(--surface); box-shadow: 0 2px 0 var(--ink); }
+.vault-launch:hover { background: var(--ink); }
 .cert-actions { width: 90%; display: flex; justify-content: space-between; align-items: center; z-index: 3; }
 .vault-launch { padding: 15px 20px; border: 0; border-radius: 24px; }
 .fan { perspective: 1400px; width: min(98vw, 164svh); height: min(36vw, 58svh); align-self: center; margin: clamp(48px, 6svh, 54px) auto 2svh; position: relative; }
@@ -69,12 +76,13 @@ html:has(#vault[open]), html.lenis.lenis-stopped:has(#vault[open]) { scrollbar-g
 .vault-bar, .inspect-bar { display: flex; justify-content: center; align-items: center; gap: 6px; }
 .vault-bar { position: sticky; top: 0; z-index: 1; background: var(--paper); height: 64px; padding-inline: var(--gutter); justify-content: space-between; border-bottom: 1px solid var(--line); }
 .vault-bar button, .inspect-bar button { min-height: 40px; padding: 10px 14px; border: 1px solid #12121244; border-radius: 30px; }
-#vault :is(.inspect-bar, .vault-bar) button:hover, #vault .dismiss { color: white; background: var(--ink); }
+#vault :is(.inspect-bar, .vault-bar) button:hover, #vault .dismiss { color: var(--surface); background: var(--ink); }
 .vault-grid {
   display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 3svh 1.6vw;
   width: min(100%, 158svh); min-height: calc(100% - 64px); margin: auto; align-content: center; padding: 3svh 4vw;
 }
 .vault-grid img { width: 100%; height: auto; border-radius: 4px; display: block; box-shadow: 0 6px 14px #12121220; margin-bottom: 16px; }
+.vault-grid button:hover { color: var(--accent-cobalt); }
 .vault-grid button { text-align: left; font: clamp(13px,1.05vw,16px)/1.25 Arial,sans-serif; border-radius: 4px; padding: 0; align-self: start; }
 .vault-grid button:hover { text-decoration: underline; text-underline-offset: 3px; }
 .vault-grid span { display: block; }
@@ -82,7 +90,10 @@ html:has(#vault[open]), html.lenis.lenis-stopped:has(#vault[open]) { scrollbar-g
 .inspect-bar button { border: 0; }
 .inspect-bar button:nth-child(3) { min-width: 60px; }
 .inspect-bar button:disabled { opacity: .42; cursor: default; }
-#vault .inspect-bar button:enabled:hover { background: var(--rust); color: var(--ink); }
+#vault .vault-bar .dismiss { background: var(--accent-cobalt); }
+#vault .vault-bar .dismiss:hover { background: var(--ink); }
+#vault .inspect-bar button:nth-child(3) { background: var(--accent-yellow); color: var(--ink); }
+#vault .inspect-bar button:enabled:hover { background: var(--accent-orange); color: var(--ink); }
 .inspection { height: calc(100% - 64px); display: grid; grid-template-rows: minmax(0,1fr) auto auto; gap: 12px; padding-bottom: 16px; }
 .cert-caption { display: grid; align-items: center; text-align: center; font-size: 13px; padding-inline: 5vw; }
 .cert-caption span { grid-area: 1/1; opacity: 0; transform: translateY(-3px); transition: opacity 120ms ease-out, transform 120ms ease-out; }
@@ -125,10 +136,11 @@ html:has(#vault[open]), html.lenis.lenis-stopped:has(#vault[open]) { scrollbar-g
   .vault-grid { width: 100%; gap: 18px 14px; padding-block: 18px; }
   .vault-grid img { margin-bottom: 10px; }
   .vault-grid button { font-size: 12px; }
-  .inspect-bar { gap: 3px; }
+  .inspect-bar { gap: 2px; font-size: 11px; }
   .inspect-bar button { padding: 8px 10px; }
 }
 @media (width < 640px) {
+  .inspect-bar button { padding-inline: 8px; }
   .filters { max-width: calc(100vw - 24px); }
   .filters button { font-size: 9.5px; padding: 9px 7px; letter-spacing: .015em; }
   .fan { height: 124vw; width: 92vw; margin: 36px 0 5vw; }

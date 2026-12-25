@@ -11,7 +11,7 @@
   align-items: baseline;
   justify-content: center;
   gap: .2em;
-  font-size: clamp(44px, 5vw, 88px);
+  font-size: clamp(28px, min(9vw, 5vw + 16px), 76px);
   line-height: 1;
   letter-spacing: -.065em;
 }
@@ -33,9 +33,9 @@
   padding: 18px;
   color: var(--ink);
   background: var(--surface);
-  border: 1px solid #12121224;
+  border: 1px solid #12121255;
   border-radius: 3px;
-  box-shadow: 0 12px 24px -14px #12121238;
+  box-shadow: 0 3px 0 var(--surface-muted), 0 4px 0 #12121250, 0 14px 28px -20px #12121255;
 }
 .slip-field, .slip-path, .slip-float { pointer-events: none; }
 .slip-float .field-slip { pointer-events: auto; cursor: zoom-in; }
@@ -45,12 +45,16 @@
 .slip-heading {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 5px 10px;
+  align-items: center; color: var(--ink); gap: 5px 10px;
   font: 11px/1.3 Consolas, monospace;
   letter-spacing: .055em;
   text-transform: uppercase;
 }
-.slip-heading strong { font-weight: 400; }
+.slip-heading strong { justify-self: start; padding: 4px 7px; border-radius: 2px; }
+.slip-heading .yellow { background: var(--accent-yellow); }
+.slip-heading .orange { background: var(--accent-orange); }
+.slip-heading .blue { background: var(--accent-cobalt); color: var(--surface); }
+.slip-heading .green { background: var(--accent-green); }
 .slip-heading time { font: inherit; letter-spacing: inherit; }
 .slip-heading span { grid-column: 1 / -1; color: var(--muted); }
 .field-slip img { display: block; width: 100%; height: auto; }
@@ -64,14 +68,14 @@
 @media (prefers-reduced-motion: no-preference) {
   .slip-field { perspective: 1400px; }
   .slip-field.in-view .slip-float {
-    animation: slip-breathe 7s ease-in-out infinite alternate;
+    animation: slip-breathe 11s ease-in-out infinite alternate;
     animation-delay: var(--phase);
   }
   .slip-field.paused .slip-float,
   .lenis-scrolling .slip-field .slip-float { animation-play-state: paused; }
   @keyframes slip-breathe {
-    from { transform: translate3d(0, -3px, 0) rotateZ(-.32deg); }
-    to { transform: translate3d(0, 3px, 0) rotateZ(.32deg); }
+    from { transform: translate3d(0, -1.5px, 0) rotateZ(-.14deg); }
+    to { transform: translate3d(0, 1.5px, 0) rotateZ(.14deg); }
   }
 }
 @media (min-width: 640px) and (max-width: 899px) {
@@ -80,14 +84,14 @@
 @media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
   .slip-field {
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: clamp(48px, 6vw, 100px) 2vw;
+    gap: clamp(44px, 5vw, 80px) 3vw;
     margin-block: clamp(72px, 6.5vw, 116px);
     transform-style: preserve-3d;
   }
   .slip-path { grid-column: span 2; transform-style: preserve-3d; }
   .slip-path:nth-child(4):nth-last-child(2) { grid-column: 2 / span 2; }
-  .slip-path:nth-child(2), .slip-path:nth-child(6) { position: relative; top: -36px; }
-  .slip-path:nth-child(4) { position: relative; top: 16px; }
+  .slip-path:nth-child(2), .slip-path:nth-child(6) { position: relative; top: -16px; }
+  .slip-path:nth-child(4) { position: relative; top: 10px; }
   .slip-path.upright { width: min(94%, 316px); }
 }
 /* Keep anchoring disabled through the frame that restores the scrollbar. */
@@ -117,12 +121,17 @@ html:has(#slip-reader[open]), html.lenis.lenis-stopped:has(#slip-reader[open]) {
   align-content: safe center;
   gap: 16px;
 }
-.slip-view { width: min(100%, var(--size)); }
+.slip-view { touch-action: pan-y pinch-zoom; width: min(100%, var(--size)); }
 .slip-view .field-slip { box-shadow: 0 18px 56px #12121238; }
 .slip-view .slip-story { display: block; font-size: 15px; max-width: 65ch; }
 .slip-view .slip-caption { font-size: 15px; }
 .slip-controls { display: flex; padding: 3px; border-radius: 28px; background: var(--ink); color: var(--white); }
 .slip-controls button { min-height: 44px; padding: 8px 16px; font-size: 14px; border-radius: 24px; }
+.slip-controls button:nth-child(2) { background: var(--accent-cobalt); }
+@media (max-width: 450px) {
+  .slip-controls button { padding: 8px 12px; font-size: 13px; }
+  .field-slip { padding: 14px; gap: 12px; }
+}
 .slip-controls button:focus-visible { outline: 1px solid var(--white); outline-offset: -4px; }
 @media (hover: hover) {
   .slip-controls button:hover { background: var(--accent-cobalt); }

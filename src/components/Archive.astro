@@ -4,19 +4,20 @@ import { hasFigure } from '../data/assets';
 ---
 <section id="archive" aria-labelledby="archive-title">
   <h2 id="archive-title">Arsip<span>.</span></h2>
-  {archive.map(project => {
+  <div class="archive-head" aria-hidden="true"><span>Tahun</span><span>Proyek</span><span>Bidang</span><span>Akses</span></div>
+  {archive.map((project, index) => {
     const media = project.figures.find(hasFigure);
     const video = media?.kind === 'video';
     const url = project.links[0]?.url;
     const Tag = video ? 'button' : url ? 'a' : 'div';
     return (
-      <div class="entry">
+      <div class="entry" style={{ '--signal': 'var(--accent-' + ['orange','cobalt','yellow','green','orange'][index % 5] + ')' }}>
         <Tag class="archive-row" href={url} data-cursor={video ? 'Play ▶' : undefined}
           aria-expanded={video ? 'false' : undefined} aria-controls={video ? project.slug : undefined}>
           <span>{project.year}</span>
           <strong>{project.title}</strong>
           <span>{project.category}</span>
-          <span>{video ? 'Putar ▶' : url ? 'GitHub ↗' : ''}</span>
+          <span>{video ? 'Putar ▶' : url ? 'GitHub ↗' : '—'}</span>
           {media && <img class:list={['peek', { portraitClip: video }]}
             src={video ? media.poster : media.src} width={media.width} height={media.height}
             loading="lazy" alt="" />}

@@ -12,8 +12,8 @@ const mouse = matchMedia('(hover: hover) and (pointer: fine)');
 
 // Depth in px, pitch, yaw and roll. Keep the prints in document order.
 const poses = [
-  [-82, 6, 12, -7], [56, -5, -5, 3], [-16, 5, -11, 7],
-  [32, -6, 9, -4], [-96, 7, -7, 6], [6, -4, -12, -5],
+  [-38, 3, 5, -3], [32, -2, -3, 1], [-14, 2, -5, 3],
+  [14, -3, 4, -2], [-40, 3, -4, 2], [6, -2, -5, -2],
 ];
 
 const journeyMotion = gsap.matchMedia();
@@ -25,19 +25,20 @@ function bindJourneyMotion(amp: number) {
     path.style.setProperty('--phase', -i * 2.1 + 's');
     return { slip, path, pose: poses[i % poses.length], lift: 0, dim: 0, x: 0, y: 0, lastOp: '' };
   });
-  let travel = 0, visible = false, running = false;
+  let lastPaint = -2, travel = 0, visible = false, running = false;
   let hover = -1, pitch = 0, yaw = 0;
 
   function paint() {
+    lastPaint = travel;
     prints.forEach((p) => {
       const { path, slip, pose: [z, rx, ry, rz], lift, dim, x, y } = p;
       const rest = 1 - lift;
-      const depth = (z * rest + 110 * lift - dim * 48) * amp;
-      const drift = -travel * (z + 28) * 0.82 * amp;
+      const depth = (z * rest + 64 * lift - dim * 24) * amp;
+      const drift = -travel * (z + 28) * 0.58 * amp;
       path.style.transform = 'translate3d(0,' + drift.toFixed(2) + 'px,' + depth.toFixed(2) + 'px)';
       slip.style.transform = 'rotateX(' + ((rx * rest + x) * amp).toFixed(2) + 'deg) rotateY(' +
-        (((ry + travel * 4) * rest + y) * amp).toFixed(2) + 'deg) rotateZ(' + (((rz - travel * 3) * rest) * amp).toFixed(2) + 'deg)';
-      const nextOp = (1 - dim * 0.34).toFixed(3);
+        (((ry + travel * 2) * rest + y) * amp).toFixed(2) + 'deg) rotateZ(' + (((rz - travel * 1.5) * rest) * amp).toFixed(2) + 'deg)';
+      const nextOp = (1 - dim * 0.18).toFixed(3);
       if (nextOp !== p.lastOp) {
         p.lastOp = nextOp;
         slip.style.opacity = nextOp;
@@ -115,7 +116,7 @@ function bindJourneyMotion(amp: number) {
     onUpdate(self) {
       travel = self.progress * 2 - 1;
       if (hover >= 0) aim(-1);
-      if (!running && visible && !document.hidden) paint();
+      if (!running && visible && !reader.open && !document.hidden && Math.abs(travel - lastPaint) >= .003) paint();
     },
   });
   travel = scrub.progress * 2 - 1;

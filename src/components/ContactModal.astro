@@ -1,13 +1,42 @@
 ---
 import { github, gumroad } from '../data/projects';
+const email = 'syahirmr125@gmail.com';
 ---
-<dialog id="contact-dialog" aria-labelledby="profiles" data-lenis-prevent>
+<dialog id="contact-dialog" aria-labelledby="profiles" tabindex="-1" autofocus data-lenis-prevent>
   <form method="dialog"><button>Tutup ×</button></form>
-  <h2 id="profiles">Hubungi Syahir</h2>
-  <a href={github}>Proyek saya <strong>GitHub ↗</strong></a>
+  <h2 id="profiles">Hubungi Syahir<span>.</span></h2>
+  <div class="email-row">
+    <a href={'mailto:' + email}>{email}</a>
+    <button type="button" class="copy-email" aria-live="polite">Salin email</button>
+  </div>
+  <a href="https://www.linkedin.com/in/syahirmr/">Profil profesional <strong>LinkedIn ↗</strong></a>
+  <a href={github}>Kode proyek <strong>GitHub ↗</strong></a>
   <a href={gumroad}>Paket otomasi <strong>Gumroad ↗</strong></a>
 </dialog>
 <script>
   const dialog = document.querySelector<HTMLDialogElement>('#contact-dialog')!;
-  document.querySelector('[aria-controls="contact-dialog"]')!.addEventListener('click', () => dialog.showModal());
+  const trigger = document.querySelector<HTMLButtonElement>('[aria-controls="contact-dialog"]')!;
+  const copy = dialog.querySelector<HTMLButtonElement>('.copy-email')!;
+  const email = dialog.querySelector<HTMLAnchorElement>('.email-row a')!;
+  let keyboard = false;
+  trigger.addEventListener('click', event => {
+    keyboard = !event.detail;
+    if (!keyboard) trigger.blur();
+    copy.textContent = 'Salin email';
+    dialog.showModal();
+    dialog.focus({ preventScroll: true });
+  });
+  dialog.addEventListener('close', () => {
+    if (keyboard) trigger.focus({ preventScroll: true });
+    else trigger.blur();
+  });
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(email.textContent!.trim());
+      copy.textContent = 'Tersalin ✓';
+    } catch {
+      window.getSelection()?.selectAllChildren(email);
+      copy.textContent = 'Salin manual';
+    }
+  });
 </script>

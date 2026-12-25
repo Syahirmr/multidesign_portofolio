@@ -50,14 +50,14 @@ import ContactModal from '../components/ContactModal.astro';
     requestAnimationFrame(() => requestAnimationFrame(async () => {
       const { mountStage } = await import('../scripts/scene3d/stage');
       const dispose = mountStage();
-      // Avoid intrinsic image updates during the first desktop scroll. Keep native
-      // lazy loading on touch devices, metered connections and busy main threads.
+      // Defer image warmup until the stage has painted. On touch devices
+      // require a fast connection signal, otherwise keep native lazy loading.
       const network = (navigator as Navigator & {
         connection?: { saveData?: boolean; effectiveType?: string };
       }).connection;
-      if (matchMedia('(min-width: 900px) and (pointer: fine)').matches &&
-          !network?.saveData && (!network?.effectiveType || network.effectiveType === '4g') &&
-          'requestIdleCallback' in window) {
+      const fast = network?.effectiveType === '4g' ||
+        (!network?.effectiveType && matchMedia('(min-width: 900px) and (pointer: fine)').matches);
+      if (fast && !network?.saveData && 'requestIdleCallback' in window) {
         requestIdleCallback(() => {
           if (document.hidden || document.querySelector('dialog[open]')) return;
           for (const image of document.querySelectorAll<HTMLImageElement>('main img[loading=lazy]')) {

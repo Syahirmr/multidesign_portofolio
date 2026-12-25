@@ -71,7 +71,7 @@ const catalog: Flagship[] = [
     graphic: { kind: 'count', hits: 21, total: 23 },
     problem: 'Saran banjir dari chatbot bisa keliru dan membahayakan warga.',
     approach: [
-      'Saya memilih 54 kutipan dari delapan dokumen BNPB, BMKG, Kemenkes, dan CDC. Dengan 30 pertanyaan yang sama, saya membandingkan jawaban model tanpa pencarian dan dengan BM25.',
+      'Saya memilih 54 kutipan dari delapan dokumen BNPB, BMKG, Kemenkes, dan CDC. Saya menguji 30 pertanyaan dengan dan tanpa pencarian BM25.',
       'Sistem menolak hasil dengan skor di bawah 0,30. SafetyGuard memeriksa pertanyaan dan jawaban. Chatbot juga mengecek rujukan dan mengingat tiga giliran percakapan.',
       'Demo memakai Gemini dengan Groq sebagai cadangan. Karena penilai otomatis keliru menyalin kutipan, saya memadukan pemeriksaan berbasis aturan dengan tinjauan manual.',
     ],
@@ -126,14 +126,14 @@ const catalog: Flagship[] = [
   },
   {
     tier: 'flagship', status: 'published', order: 3, year: 2026, slug: 'coco-colorization', title: 'COCO Colorization',
-    category: 'Computer vision',
+    category: 'Visi komputer',
     reel: { accent: 'yellow', mark: 'CC', label: 'PSNR pada 2.000 foto uji' },
     summary: 'Saya memperbaiki data latih dan memberi bobot lebih pada warna pekat saat melatih model.',
     leadResult: { label: 'Kualitas rekonstruksi (PSNR)', baseline: '23,49 dB', value: '24,48 dB', context: 'V2 naik 0,99 dB pada 2.000 gambar uji COCO 2017.' },
     graphic: { kind: 'bars', title: 'Skor kekayaan warna', series: [['Model awal', 11.39], ['U-Net revisi', 19.92], ['ResNet34-UNet', 22.23], ['Foto asli', 41.23]] },
     problem: 'Model awal menghasilkan warna pucat pada foto hitam putih.',
     approach: [
-      'Untuk tiga kali pelatihan, saya memakai pembagian COCO 2017 yang sama (seed 42). Ada 10.000 gambar latih, 2.000 untuk validasi, dan 2.000 untuk pengujian.',
+      'Tiga percobaan memakai data COCO 2017 yang sama (seed 42). Saya membagi 10.000 gambar untuk latihan, 2.000 untuk validasi, dan 2.000 untuk uji.',
       'V1 tetap memakai U-Net dengan Smooth L1 tanpa augmentasi bermasalah. V2 memadukan encoder ResNet34 pralatih dan decoder U-Net, memberi bobot L1 lebih besar pada warna pekat, dan memakai perceptual loss VGG16.',
       'Saya mengekspor bobot FP16 untuk demo CPU. Padding reflektif menjaga rasio foto.',
     ],
@@ -164,7 +164,7 @@ const catalog: Flagship[] = [
     graphic: { kind: 'flow', steps: ['Cek draf', 'Cek topik', 'Usulan', 'Verifikasi'] },
     problem: 'Judul skripsi yang terdengar baru bisa mengulang topik lama.',
     approach: [
-      'Saya menyaring draf di awal enam tahap LangGraph. Sistem menolak draf dengan kurang dari lima token bermakna atau yang terlalu jauh dari bidang kajian.',
+      'Saya menyaring draf pada tahap pertama dari enam tahap LangGraph. Sistem menolak draf dengan kurang dari lima token bermakna atau yang terlalu jauh dari bidang kajian.',
       'Saya melatih dan mengalibrasi model empat kelas dengan 200 contoh berlabel. Sistem mencari lima kecocokan berbeda dan memakai sepuluh klaster K-Means untuk mengukur kejenuhan topik.',
       'Sistem memeriksa tiga usulan judul terhadap arsip. Jika kemiripan mencapai 0,8905, sistem meminta hingga dua revisi.',
     ],
@@ -187,14 +187,14 @@ const catalog: Flagship[] = [
   },
   {
     tier: 'flagship', status: 'published', order: 5, year: 2026, slug: 'n8n-guardrails', title: 'n8n Production Guardrails',
-    category: 'Otomasi workflow',
+    category: 'Otomasi alur kerja',
     reel: { accent: 'orange', mark: 'n8n', value: '100%', label: 'Kolom CSV sesuai skema' },
     summary: 'Workflow n8n mengecek ID pesan, melewati duplikat, dan mencatat kegagalan di satu tempat.',
     leadResult: { label: 'Uji langsung di n8n', value: 'Duplikat dilewati', context: 'Uji di n8n memastikan duplikat dilewati dan kegagalan masuk ke lembar Error_Logs.' },
     graphic: { kind: 'flow', steps: ['Gmail', 'Cek ID', 'Lewati atau tulis'] },
     problem: 'Impor email berulang bisa menggandakan data pelanggan di Google Sheets.',
     approach: [
-      'Saya membuat dua workflow. Free Starter merapikan kolom kosong, mencatat kegagalan di Google Sheets, dan mengirim notifikasi ke Telegram dan Slack sekaligus.',
+      'Free Starter merapikan kolom kosong, mencatat kegagalan di Google Sheets, dan mengirim notifikasi ke Telegram dan Slack sekaligus.',
       'Pro Ops Kit mengecek ID tiap pesan Gmail, melewati duplikat, dan memberi jeda satu detik antarpermintaan. Jika gagal, sistem mencoba hingga empat kali dengan jeda lima detik.',
     ],
     evaluation: [

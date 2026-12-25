@@ -31,13 +31,13 @@ Astro menghasilkan konten HTML sebelum modul 3D dimuat. Satu kanvas WebGL2 persi
 
 Lenis dan ScrollTrigger berbagi ticker GSAP. Ukur batas saat refresh, gunakan posisi gulir absolut untuk interpolasi dua arah. Gambar ulang hanya saat diperlukan, maksimum 20 draw call per frame, DPR maksimum 1,75. Hentikan render selama tab tersembunyi atau dialog terbuka. Mode gerakan terbatas menampilkan satu frame statis di Hero. Lepas listener, observer, trigger, geometri, material, tekstur dan renderer saat halaman ditinggalkan.
 
-ScrollTrigger menangani gulir native. Lenis hanya meneruskan frame interpolasi. Saat refreshInit, scrollEngine.ts menyimpan posisi dan tinggi folio untuk navigasi, kedalaman tumpukan dan kamera. Di desktop dengan penunjuk presisi, setelah panggung dimuat, requestIdleCallback memulai pemuatan gambar beranda dengan prioritas rendah agar ukuran intrinsik tidak berubah saat gulir pertama. Pertahankan lazy loading pada layar sempit, koneksi yang terdeteksi lambat, dan mode hemat data.
+ScrollTrigger menangani gulir native. Lenis hanya meneruskan frame interpolasi. Saat refreshInit, scrollEngine.ts menyimpan posisi dan tinggi folio untuk navigasi, kedalaman tumpukan dan kamera. Setelah panggung dimuat, requestIdleCallback memuat gambar beranda dengan prioritas rendah agar ukuran intrinsik tidak berubah saat gulir pertama. Pada layar sempit dan perangkat sentuh, langkah ini hanya berjalan jika peramban melaporkan koneksi cepat (effectiveType 4g). Koneksi lambat dan mode hemat data tetap memakai lazy loading bawaan.
 
 ## Batas integrasi dan fase
 
 1. **Selesai · Pondasi 3D dan Hero.** stage.ts mengatur siklus hidup, cameraWaypoints.ts mengatur POV, heroRig.ts membangun perangkat, retroGridShader.ts menggambar lantai.
 2. **Selesai · Etalase proyek hibrida (opsi 3).** Sticky Depth Deck tetap mengatur tumpukan folio. cartridge.ts membuat satu kartrid prosedural di kamera yang sama. Kecepatan gulir dan hover mengatur kemiringan. Teks, WebP, slider COCO dan tautan studi kasus tetap di HTML. Di layar sempit atau saat gerakan dibatasi, navigasi warna dan folio tetap berfungsi tanpa kartrid 3D.
-3. Poles visual sertifikasi, perjalanan dan studi kasus. Transplantasi penuh Credentials.astro, certificates.ts dan certificateCamera.ts. Pertahankan koordinat Locked-Table Camera, counter-rotation, Vault FLIP, fokus, zoom, gestur dan penguncian Lenis. Journey FLIP tetap terpisah dari WebGL.
+3. **Selesai · Harmoni visual 1A dan Bahasa Indonesia.** Arsip memakai baris spesifikasi. Sertifikasi memakai palet 1A tanpa mengubah mesin kamera, Vault, fokus atau gestur. Enam foto Perjalanan memakai label warna dan paralaks ringan. Inspeksi FLIP tetap terpisah dari WebGL. Kontak menyediakan tautan profil serta email yang bisa disalin. Lima studi kasus menyajikan masalah, solusi, implementasi, hasil dan batasan.
 4. Validasi empat viewport, anggaran JS awal dan chunk terpisah, aksesibilitas, pemulihan konteks serta lima URL studi kasus. Deploy statis setelah persetujuan.
 
 ## Publikasi proyek

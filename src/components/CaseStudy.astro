@@ -10,13 +10,13 @@ const pair = project.figures.find(f => f.kind === 'comparison' && hasFigure(f));
 const [hero,...support] = images;
 support.sort((a, b) => Number(b.src.includes('architecture')) - Number(a.src.includes('architecture')));
 const lead = project.leadResult;
-const moments = ['Ringkasan','Cara kerja','Hasil','Batasan'];
+const moments = ['Ringkasan','Implementasi','Hasil','Batasan'];
 ---
-<article class="case-study">
+<article class="case-study" data-accent={project.reel.accent} style={{ '--chip': 'var(--accent-' + project.reel.accent + ')' }}>
   <div class="case-camera">
     <div class="lens case-lens" aria-hidden="true"></div>
     <nav class="case-rail" aria-label="Bagian studi kasus">
-      <a href={'/#' + project.slug}>← Proyek pilihan</a>
+      <a href={'/#' + project.slug}>← Kembali ke proyek</a>
       <div>
         {moments.map(name => <button>{name}</button>)}
       </div>
@@ -35,9 +35,9 @@ const moments = ['Ringkasan','Cara kerja','Hasil','Batasan'];
         <span>{project.reel.label ?? lead.label}</span>
       </div>
     </section>
-    <section class="beat architecture" aria-label="Cara kerja">
+    <section class="beat architecture" aria-label="Implementasi">
       <div>
-        <h2>Cara kerja<span>.</span></h2>
+        <h2>Implementasi<span>.</span></h2>
         <ul>{project.approach.map(step => <li>{step}</li>)}</ul>
       </div>
       {support.length ? <div class="studies">

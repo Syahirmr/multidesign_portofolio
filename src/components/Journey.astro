@@ -9,14 +9,14 @@ for (const photo of photos) {
 ---
 {photos.length > 0 && (
   <section id="journey" aria-labelledby="journey-title">
-    <h2 id="journey-title">Kilas <em>balik<span>.</span></em></h2>
+    <h2 id="journey-title">Catatan <em>perjalanan<span>.</span></em></h2>
     <div class="slip-field">
-      {photos.map(photo => (
+      {photos.map((photo, i) => (
         <div class:list={['slip-path', { upright: photo.height > photo.width }]}>
           <div class="slip-float">
             <a href={photo.src} class="field-slip" aria-haspopup="dialog" aria-controls="slip-reader">
               <span class="slip-heading">
-                <strong>{photo.moment}</strong>
+                <strong class={['yellow', 'blue', 'orange', 'green', 'yellow', 'blue'][i]}>{photo.moment}</strong>
                 <time>{photo.date}</time>
                 <span>{photo.location}</span>
               </span>
