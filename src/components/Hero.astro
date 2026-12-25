@@ -1,16 +1,39 @@
 ---
-import NavMenu from './NavMenu.astro';
+import '../styles/rig.css';
 ---
 <section id="hero" aria-labelledby="hero-title">
   <div class="hero-title">
-    <p class="eyebrow">Pengembang produk digital</p>
-    <h1 id="hero-title" aria-label="Syahir Mohamad Ramdhan">Syahir<br />Ramdhan<span>.</span></h1>
-    <p>Saya membangun aplikasi web dan seluler, mengotomatiskan pekerjaan rutin, dan merancang sistem AI.</p>
-    <a class="text-link" href="#projects">Lihat proyek <span aria-hidden="true">↓</span></a>
+    <p class="discipline"><i aria-hidden="true">&gt;_</i> Teknik Informatika</p>
+    <h1 id="hero-title" aria-label="Syahir Mohamad Ramdhan">Syahir<svg class="rotor" aria-hidden="true" viewBox="-50 -50 100 100">
+      {Array.from({length: 12}, (_,i) => <path d="M-5 -49h10v35h-10z" transform={'rotate('+30*i+')'} />)}
+    </svg><br />Ramdhan<span>.</span></h1>
+    <p class="intro">Saya membangun produk digital, dari aplikasi web dan seluler hingga otomasi dan sistem AI.</p>
+    <div class="hero-actions">
+      <a href="#projects">Lihat proyek <span aria-hidden="true">↓</span></a>
+      <a href="#contact">Hubungi saya ↗</a>
+    </div>
   </div>
-  <NavMenu switcher />
-  <button type="button" class="instrument" disabled aria-label="Ganti gelombang di layar perangkat" aria-pressed="false">
-    <img src="/images/hero-studio.webp" width="1376" height="774" alt="" />
-    <span aria-hidden="true">Ganti gelombang ↗</span>
+  <button type="button" class="instrument" disabled aria-label="Ganti tampilan laptop. Geser atau gunakan tombol panah untuk memutar.">
+    <svg viewBox="0 0 520 390" aria-hidden="true" class="rig-poster">
+      <g transform="translate(250 168) skewY(-6)">
+        <rect x="-186" y="-125" width="372" height="237" rx="12" fill="#343946" />
+        <rect x="-177" y="-116" width="354" height="212" fill="#12151c"/>
+        <text x="-144" y="-72" font-family="monospace" font-size="19" fill="#70daa8">&gt;_ portofolio.ts</text>
+        {[156,205,110,212,126].map((w,i)=><rect x={i%2?-118:-142} y={-42+i*23} width={w} height="9" fill={['#ff5500','#ffd400','#10b981','#1d4ed8','#fff'][i]} />)}
+        <path fill="#4d515a" d="M-186 112H186L227 193H-220Z" />
+        <path fill="#14151a" d="M-220 193H227L222 203H-215Z"/>
+        {Array.from({length: 56},(_,i)=><rect x={-164+i%14*24} y={118+Math.floor(i/14)*12} width="21" height="9" fill={[16,29,30,31].includes(i)?'#ff5500':'#121212'}/>)}
+        <rect x="-57" y="167" width="108" height="22" fill="#25272f"/>
+      </g>
+    </svg>
   </button>
+  <div class="rig-console">
+    <div class="mode-strip" role="group" aria-label="Tampilan layar laptop">
+      {['Kode','Sistem','Terminal'].map((name,i)=><button type="button" disabled aria-pressed={i===0?'true':'false'}>{name}</button>)}
+    </div>
+    <span><svg viewBox="0 0 28 16" width="28" height="16" aria-hidden="true"><path d="m5 4-4 4 4 4m18-8 4 4-4 4M1 8h26" fill="none" stroke="currentColor" stroke-width="1.5" /></svg> Geser untuk memutar</span>
+  </div>
+  <div class="registration" aria-hidden="true">
+    <span class="barcode"></span> SR–DEV <b>/</b> Bandung, ID
+  </div>
 </section>

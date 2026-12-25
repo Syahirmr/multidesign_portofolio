@@ -29,7 +29,7 @@ const moments = ['Ringkasan','Implementasi','Hasil','Batasan'];
         <p><b>Masalah</b> {project.problem}</p>
         <p><b>Solusi</b> {project.summary}</p>
       </div>
-      {hero && <figure><img src={hero.src} width={hero.width} height={hero.height} alt={hero.alt} /></figure>}
+      {hero && <figure><img src={hero.src} width={hero.width} height={hero.height} alt={hero.alt} /><figcaption>{hero.caption}</figcaption></figure>}
       <div class="hero-stat">
         <strong>{project.reel.value ?? lead.value}</strong>
         <span>{project.reel.label ?? lead.label}</span>

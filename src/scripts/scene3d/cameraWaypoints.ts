@@ -6,15 +6,16 @@ import { deckGeom } from '../scrollEngine';
 
 const poses = [
   // azimuth, elevation, distance, grid opacity
-  [.47,.48,10,.16],
-  [1.12,.27,9,.12],
+  [.48,.46,10,.122],
+  [1.32,.25,8,.17],
   [1.42,Math.PI/2,10,.035],
-  [.62,.18,11,.13],
-  [.18,.10,13,.17],
+  [.49,.35,11,.125],
+  [-.25,.145,10,.16],
 ];
 
 export function cameraWaypoints(camera:PerspectiveCamera, slot:HTMLElement, wake:()=>void, module:ReturnType<typeof cartridge>) {
   const stops = ['projects','credentials','journey','contact'].map(id=>document.getElementById(id)!);
+  const consoleBar = document.querySelector<HTMLElement>('.rig-console')!;
   const header = document.querySelector('header')!;
   const clamp = gsap.utils.clamp(0,1);
   const mix = (a:number,b:number,t:number) => a+(b-a)*t;
@@ -24,9 +25,9 @@ export function cameraWaypoints(camera:PerspectiveCamera, slot:HTMLElement, wake
   function measure() {
     width = document.documentElement.clientWidth;
     height = window.innerHeight;
-    cx = slot.offsetLeft + slot.offsetWidth/2;
-    cy = header.offsetHeight + slot.offsetTop + slot.offsetHeight/2;
-    const scale = Math.min(slot.offsetWidth/5.95, slot.offsetHeight/4.6);
+    cx = slot.offsetLeft + slot.offsetWidth*.48;
+    cy = header.offsetHeight + slot.offsetTop + slot.offsetHeight*.56;
+    const scale = Math.min(slot.offsetWidth/7.95, slot.offsetHeight/6.75);
     poses[0][2] = height / (2*Math.tan(camera.fov*Math.PI/360)*Math.max(scale,1));
     travel = height * (width>768 && height>540 ? .87 : .64);
     const y = window.scrollY;
@@ -50,8 +51,8 @@ export function cameraWaypoints(camera:PerspectiveCamera, slot:HTMLElement, wake
   const trigger = ScrollTrigger.create({
     start:0, end:'max', scrub:true, onUpdate:update, onRefresh:()=>{ measure(); wake(); }
   });
-  return (still:boolean, ms:number) => {
-    const y = still ? 0 : trigger.progress * trigger.end;
+  return (ms:number) => {
+    const y = trigger.progress * trigger.end;
     let i=0;
     while(i<3 && y>=limits[i+1]) i++;
     // Approach the next chapter on entry, independent of the local cartridge turn.
@@ -65,12 +66,17 @@ export function cameraWaypoints(camera:PerspectiveCamera, slot:HTMLElement, wake
       project += ease(clamp(1 + (y-start)/height));
     }
     const orbit = Math.min(1, project/Math.max(1,deckGeom.length-1)) * (i===1 ? 1-t : 0);
-    const az=param(0)+orbit*.46, el=param(1)+orbit*.08;
-    const exit=ease(clamp(y/travel));
+    const az=param(0)+orbit*.75, el=param(1)+orbit*.14;
+    const pinned = width>768 && height>540;
+    const exit=ease(clamp(pinned ? y/travel : (y-height*.32)/height));
+    const opacity=String(pinned ? 1-ease(clamp(y/(travel*.47))) : 1);
+    if(consoleBar.style.opacity!==opacity) consoleBar.style.opacity=opacity;
     const distance=param(2)*(1-.1*exit);
-    const center=ease(clamp((y-travel)/Math.max(1,limits[1]-travel)));
-    const x=mix(cx,width*1.7,exit);
-    camera.setViewOffset(width,height,(width/2-x)*(1-center),(height/2-cy)*(1-center),width,height);
+    const recenter=pinned ? travel : height*1.32;
+    const center=ease(clamp((y-recenter)/Math.max(1,limits[1]-recenter)));
+    const x=pinned ? mix(cx,width*1.7,exit) : cx;
+    const top=pinned ? cy : cy-Math.min(height,Math.max(0,y-height*.32));
+    camera.setViewOffset(width,height,(width/2-x)*(1-center),(height/2-top)*(1-center),width,height);
     camera.position.setFromSphericalCoords(distance,Math.PI/2-el,az);
     // Preserve azimuth at the pole. lookAt loses the heading directly above the table.
     camera.rotation.set(-el, az, 0, 'YXZ');

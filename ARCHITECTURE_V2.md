@@ -19,19 +19,22 @@ Tulis antarmuka dan label aksesibilitas dalam bahasa Indonesia. Awali dari masal
 
 ## Panggung hibrida 3D dan 2,5D
 
-Astro menghasilkan konten HTML sebelum modul 3D dimuat. Satu kanvas WebGL2 persisten di beranda berada di belakang konten. Jika WebGL2 tidak tersedia, potret statis mengambil tempat perangkat. Halaman studi kasus mandiri tidak memuat panggung. Tanpa React, R3F atau GLB.
+Astro menghasilkan konten HTML sebelum modul 3D dimuat. Satu kanvas WebGL2 persisten di beranda berada di belakang konten. Jika WebGL2 tidak tersedia atau pengguna membatasi gerakan, Hero menampilkan ilustrasi laptop SVG tanpa menggambar frame WebGL. Halaman studi kasus mandiri tidak memuat panggung. Tanpa React, R3F atau GLB.
 
 | Titik kamera | Arah dan fungsi |
 | --- | --- |
-| Hero | Sudut tiga perempat pada synthesizer prosedural, di kanan teks atau di atasnya pada layar sempit. |
-| Proyek | Kamera mengorbit mengikuti folio aktif. Kartrid di sisi kiri berganti label saat folio berikutnya menutupi separuh folio lama. |
+| Hero | Laptop grafit, kubus kode dan chip di sudut tiga perempat. Geser atau tekan panah kiri dan kanan untuk memutar laptop. Klik untuk mengganti tampilan Kode, Sistem dan Terminal. |
+| Proyek | Kamera mengorbit mengikuti folio aktif. Kartrid di sisi kiri berganti label saat folio berikutnya menutupi separuh folio lama. Pantulan pada label mengikuti gerak dan sorotan penunjuk. |
+| Arsip | Indeks proyek dengan pratinjau dan catatan pengembang selama peralihan dari kartrid ke meja sertifikat. |
 | Sertifikasi | Pandangan tegak lurus ke meja. Grid meredup dan perangkat keluar dari bidang pandang. |
 | Perjalanan | Kamera mundur. Horizon rendah di belakang foto. |
-| Kontak | Sudut lebih landai dan jarak lebih jauh. |
+| Kontak | Sudut lebih landai di bawah judul dan terminal tautan kontak. |
 
-Lenis dan ScrollTrigger berbagi ticker GSAP. Ukur batas saat refresh, gunakan posisi gulir absolut untuk interpolasi dua arah. Gambar ulang hanya saat diperlukan, maksimum 20 draw call per frame, DPR maksimum 1,75. Hentikan render selama tab tersembunyi atau dialog terbuka. Mode gerakan terbatas menampilkan satu frame statis di Hero. Lepas listener, observer, trigger, geometri, material, tekstur dan renderer saat halaman ditinggalkan.
+Lenis dan ScrollTrigger berbagi ticker GSAP. Ukur batas saat refresh, gunakan posisi gulir absolut untuk interpolasi dua arah. Gambar ulang hanya saat diperlukan, maksimum 35 draw call per frame, DPR maksimum 1,75. Hentikan render saat diam, tab tersembunyi, dialog terbuka atau gerakan dibatasi. Lepas listener, observer, trigger, geometri, material, tekstur dan renderer saat halaman ditinggalkan.
 
-ScrollTrigger menangani gulir native. Lenis hanya meneruskan frame interpolasi. Saat refreshInit, scrollEngine.ts menyimpan posisi dan tinggi folio untuk navigasi, kedalaman tumpukan dan kamera. Setelah panggung dimuat, requestIdleCallback memuat gambar beranda dengan prioritas rendah agar ukuran intrinsik tidak berubah saat gulir pertama. Pada layar sempit dan perangkat sentuh, langkah ini hanya berjalan jika peramban melaporkan koneksi cepat (effectiveType 4g). Koneksi lambat dan mode hemat data tetap memakai lazy loading bawaan.
+Laptop memakai geometri gabungan untuk sasis, engsel dan komponen elektronik. Tombol berbagi satu InstancedMesh. workstationDisplay.ts melukis tiga tampilan ilustratif ke CanvasTexture sekali saat perakitan. Shader mengatur sapuan cahaya selama pembukaan layar dan pergantian mode. Terminal pada laptop adalah ilustrasi, sedangkan terminal di footer berisi tautan dan dialog kontak asli.
+
+ScrollTrigger menangani gulir native. Lenis hanya meneruskan frame interpolasi. Saat refreshInit, scrollEngine.ts menyimpan posisi dan tinggi folio untuk navigasi, kedalaman tumpukan dan kamera. Setelah tampilan awal, requestIdleCallback memuat gambar beranda dengan prioritas rendah agar ukuran intrinsik tidak berubah saat gulir pertama. Pada layar sempit dan perangkat sentuh, langkah ini memerlukan estimasi koneksi 4g atau 3g dengan downlink minimal 2 Mbps. Koneksi lambat dan mode hemat data tetap memakai lazy loading bawaan. Saat gerakan dibatasi sejak awal, impor panggung 3D ditunda hingga preferensi berubah.
 
 ## Batas integrasi dan fase
 

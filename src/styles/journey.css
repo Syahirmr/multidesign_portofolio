@@ -7,15 +7,14 @@
   border-block: 1px solid var(--line);
 }
 #journey-title {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: .2em;
-  font-size: clamp(28px, min(9vw, 5vw + 16px), 76px);
-  line-height: 1;
-  letter-spacing: -.065em;
+  font-size: clamp(36px, 7vw, 110px); line-height: 1; letter-spacing: -.075em;
+  max-width: 1480px; margin: auto; padding-top: 20px; border-top: 2px solid;
 }
-#journey-title em { font-family: Georgia, serif; font-weight: 400; }
+#journey-title::before {
+  content: 'Foto · Kampus dan KKN';
+  display: block; font: bold 12px Consolas, monospace; text-transform: uppercase;
+  color: var(--accent-cobalt); letter-spacing: .06em; margin-bottom: 18px;
+}
 .slip-field {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
@@ -33,7 +32,7 @@
   padding: 18px;
   color: var(--ink);
   background: var(--surface);
-  border: 1px solid #12121255;
+  border: 1px solid #12121288;
   border-radius: 3px;
   box-shadow: 0 3px 0 var(--surface-muted), 0 4px 0 #12121250, 0 14px 28px -20px #12121255;
 }
@@ -58,6 +57,10 @@
 .slip-heading time { font: inherit; letter-spacing: inherit; }
 .slip-heading span { grid-column: 1 / -1; color: var(--muted); }
 .field-slip img { display: block; width: 100%; height: auto; }
+.slip-caption::after {
+  content: ''; float: right; width: 24px; height: 12px; margin: 2px 0 0 6px;
+  background: repeating-linear-gradient(-60deg,currentColor 0 2px,transparent 2px 5px);
+}
 .slip-caption {
   border-top: 1px dashed #12121255;
   padding-top: 12px;

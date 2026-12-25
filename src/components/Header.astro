@@ -4,7 +4,9 @@ import '../styles/header.css';
 ---
 <div class="dock-sensor" aria-hidden="true"></div>
 <header class="site-header">
-  <a class="brand" href={Astro.url.pathname === '/' ? '#hero' : '/#hero'} aria-label="Syahir Ramdhan, beranda">SR<span>.</span></a>
+  <a class="brand" href={Astro.url.pathname === '/' ? '#hero' : '/#hero'} aria-label="Syahir Ramdhan, beranda"><svg width="37" height="24" viewBox="0 0 37 24" aria-hidden="true">
+    {[0,10,20].map(x=><path transform={'translate('+x+')'} d="M0 23 9 1h8L8 23Z" fill="var(--accent-orange)" />)}
+  </svg>SR<span>.</span></a>
   <NavMenu />
   <time id="clock" aria-label="Waktu di Bandung"></time>
   <button class="menu-open" type="button" aria-controls="drawer" aria-haspopup="dialog" aria-expanded="false">Menu <span aria-hidden="true"></span></button>

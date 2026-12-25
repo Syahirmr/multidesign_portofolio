@@ -3,7 +3,11 @@ import { archive } from '../data/projects';
 import { hasFigure } from '../data/assets';
 ---
 <section id="archive" aria-labelledby="archive-title">
-  <h2 id="archive-title">Arsip<span>.</span></h2>
+  <h2 id="archive-title">Arsip<span>.</span>
+    <svg width="94" height="24" viewBox="0 0 94 24" aria-hidden="true">
+      {Array.from({length:10},(_,i)=><path d="M0 23 8 1h5L5 23Z" transform={'translate('+9*i+')'} fill={i<7?'currentColor':'var(--accent-orange)'}/>)}
+    </svg>
+  </h2>
   <div class="archive-head" aria-hidden="true"><span>Tahun</span><span>Proyek</span><span>Bidang</span><span>Akses</span></div>
   {archive.map((project, index) => {
     const media = project.figures.find(hasFigure);

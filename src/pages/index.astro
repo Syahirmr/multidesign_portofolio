@@ -48,16 +48,33 @@ import ContactModal from '../components/ContactModal.astro';
     import '../scripts/spatialMotion';
     // Defer the WebGL payload until the document has painted.
     requestAnimationFrame(() => requestAnimationFrame(async () => {
-      const { mountStage } = await import('../scripts/scene3d/stage');
-      const dispose = mountStage();
+      let dispose: (()=>void) | undefined;
+      let disposed=false;
+      const motion=matchMedia('(prefers-reduced-motion: no-preference)');
+      async function startStage() {
+        const { mountStage } = await import('../scripts/scene3d/stage');
+        if (!disposed) dispose=mountStage();
+      }
+      function cleanup() {
+        disposed=true;
+        motion.removeEventListener('change',startStage);
+        dispose?.();
+      }
+      window.addEventListener('pagehide', e => {
+        if (!e.persisted) cleanup();
+      });
+      document.addEventListener('astro:before-swap', cleanup, {once:true});
+      if (motion.matches) await startStage();
+      else motion.addEventListener('change',startStage,{once:true});
       // Defer image warmup until the stage has painted. On touch devices
       // require a fast connection signal, otherwise keep native lazy loading.
       const network = (navigator as Navigator & {
-        connection?: { saveData?: boolean; effectiveType?: string };
+        connection?: { saveData?: boolean; effectiveType?: string; downlink?: number };
       }).connection;
       const fast = network?.effectiveType === '4g' ||
+        (network?.effectiveType === '3g' && (network.downlink ?? 0) >= 2) ||
         (!network?.effectiveType && matchMedia('(min-width: 900px) and (pointer: fine)').matches);
-      if (fast && !network?.saveData && 'requestIdleCallback' in window) {
+      if (!disposed && fast && !network?.saveData && 'requestIdleCallback' in window) {
         requestIdleCallback(() => {
           if (document.hidden || document.querySelector('dialog[open]')) return;
           for (const image of document.querySelectorAll<HTMLImageElement>('main img[loading=lazy]')) {
@@ -67,10 +84,7 @@ import ContactModal from '../components/ContactModal.astro';
           }
         });
       }
-      window.addEventListener('pagehide', e => {
-        if (!e.persisted) dispose?.();
-      });
-      document.addEventListener('astro:before-swap', () => dispose?.(), { once: true });
+
     }));
     const field = document.getElementById('journey');
     if (field) new IntersectionObserver(([entry], observer) => {

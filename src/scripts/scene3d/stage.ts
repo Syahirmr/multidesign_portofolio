@@ -10,6 +10,8 @@ export function mountStage() {
   const canvas = document.querySelector<HTMLCanvasElement>('#retro-stage');
   const slot = document.querySelector<HTMLButtonElement>('.instrument');
   if (!canvas || !slot) return;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const switches=Array.from(document.querySelectorAll<HTMLButtonElement>('.mode-strip button'));
   const gl = canvas.getContext('webgl2',{alpha:true,antialias:true});
   if (!gl) return;
   gsap.registerPlugin(ScrollTrigger);
@@ -20,22 +22,23 @@ export function mountStage() {
   key.position.set(-4,7,5);
   const device = heroRig(), grid = floorGrid();
   scene.add(new HemisphereLight(0xffffff,0xded5ca,1.78),key,device.rig,grid);
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const dialogs=Array.from(document.querySelectorAll('dialog'));
   const events=new AbortController();
   const {signal}=events;
   let ready=false, pendingSize=true;
-  let lost=false, active=false, pressed=false, dragging=false;
-  let x=0,y=0,tx=0,ty=0, lift=0, hover=0, pulse=0;
+  let lost=false, active=false, dragging=false;
+  let x=0,y=0,tx=0,ty=0, lift=0, hover=0;
+  let elapsed=0, scan=0, mode=0, orbit=0, startOrbit=0;
+  const easeOpen=gsap.parseEase('power3.out');
   let startX=0,startY=0, moved=false, width=1,height=1;
   const clamp=gsap.utils.clamp(-1,1);
-  const paused=()=>lost || document.hidden || dialogs.some(d=>d.open);
+  const paused=()=>lost || reduced.matches || document.hidden || dialogs.some(d=>d.open);
   function stop(){
     gsap.ticker.remove(draw);
     active=false;
   }
   function wake(){
-    if (ready && !active && !paused() && !reduced.matches) {
+    if (ready && !active && !paused()) {
       active=true;
       gsap.ticker.add(draw);
     }
@@ -47,34 +50,36 @@ export function mountStage() {
 
   function draw(_time:number, ms:number) {
     if (paused()) return stop();
-    const still=reduced.matches;
-    const {exit,strength,moving}=pose(still,ms);
+    const {exit,strength,moving}=pose(ms);
+    const dt=Math.min(ms,100);
+    elapsed=exit>0 ? 1 : Math.min(1,elapsed+dt/1100);
+    scan=exit>0 ? 1 : Math.min(1,scan+dt/490);
     const decay=Math.exp(-15*Math.min(ms,50)/1000);
     x=tx+(x-tx)*decay;
     y=ty+(y-ty)*decay;
     lift=hover+(lift-hover)*decay;
-    pulse*=decay;
     device.rig.visible=exit<1;
-    device.rig.rotation.set(-.43+y*.11,x*.17,-.055+x*.035);
-    device.rig.position.y=lift*.075-pulse*.16;
+    if(exit<1) device.pose(easeOpen(elapsed),Math.min(scan,elapsed*1.45),x,y,lift);
     grid.material.uniforms.strength.value=strength;
     grid.material.uniforms.contact.value=1-exit;
     renderer.render(scene,camera);
-    if (slot.disabled) slot.disabled=false;
-    if (still || (!moving && Math.abs(x-tx)+Math.abs(y-ty)+Math.abs(lift-hover)+pulse<.001)) stop();
+    if (slot.disabled) enable(true);
+    if (!moving && elapsed===1 && scan===1 && Math.abs(x-tx)+Math.abs(y-ty)+Math.abs(lift-hover)<.001) stop();
+  }
+  function enable(on:boolean) {
+    slot.disabled=!on;
+    for(const button of switches) button.disabled=!on;
   }
   function reset(){
-    tx=ty=hover=0;
+    tx=orbit;
+    ty=hover=0;
     dragging=false;
     wake();
   }
   function sync() {
     if(paused()) return stop();
     if(pendingSize) return resize();
-    if(reduced.matches){
-      x=y=tx=ty=lift=hover=pulse=0;
-      draw(0,0);
-    } else wake();
+    wake();
   }
   function resize(){
     pendingSize=true;
@@ -86,19 +91,21 @@ export function mountStage() {
     renderer.setSize(width,height,false);
     sync();
   }
-  const observer=new MutationObserver(()=>{
-    if (!reduced.matches || pendingSize || slot.disabled) sync();
-  });
+  const observer=new MutationObserver(sync);
   dialogs.forEach(d=>observer.observe(d,{attributes:true,attributeFilter:['open']}));
   document.addEventListener('visibilitychange',sync,{signal});
   window.addEventListener('blur',reset,{signal});
   window.addEventListener('resize',resize,{signal});
-  reduced.addEventListener('change',sync,{signal});
-  canvas.addEventListener('webglcontextlost',()=>{lost=true;stop();slot.disabled=true;},{signal});
+  reduced.addEventListener('change',()=>{
+    if(reduced.matches) enable(false);
+    sync();
+  },{signal});
+  canvas.addEventListener('webglcontextlost',()=>{lost=true;stop();enable(false);},{signal});
   canvas.addEventListener('webglcontextrestored',()=>{lost=false;resize();},{signal});
   slot.addEventListener('pointerdown',e=>{
     startX=e.clientX; startY=e.clientY; moved=false;
     if (reduced.matches) return;
+    startOrbit=orbit;
     dragging=true;
     slot.setPointerCapture(e.pointerId);
     hover=1; wake();
@@ -107,18 +114,28 @@ export function mountStage() {
     if (reduced.matches || (!dragging && e.pointerType!=='mouse')) return;
     const dx=e.clientX-startX,dy=e.clientY-startY;
     if(dragging && Math.hypot(dx,dy)>6) moved=true;
-    tx=clamp(dragging ? dx/110 : (e.clientX/width-.72)*4);
-    ty=clamp(dragging ? dy/110 : (e.clientY/height-.5)*2);
+    if(dragging && moved) orbit=clamp(startOrbit+dx/Math.min(285,width*.46));
+    tx=dragging ? orbit : clamp(orbit+clamp((e.clientX/width-(width<900 ? .5 : .72))*4)*.16);
+    ty=clamp(dragging ? dy/110 : (e.clientY/height-.5));
     hover=1; wake();
   },{signal});
   for (const type of ['pointerleave','pointerup','pointercancel']) slot.addEventListener(type,reset,{signal});
+  function choose(index:number){
+    mode=index;
+    switches.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===mode)));
+    device.select(mode);
+    scan=0;
+    wake();
+  }
+  switches.forEach((button,i)=>button.addEventListener('click',()=>choose(i),{signal}));
   slot.addEventListener('click',e=>{
-    if(moved && e.detail) return;
-    pressed=!pressed;
-    slot.setAttribute('aria-pressed',String(pressed));
-    device.toggle(pressed);
-    pulse=1;
-    sync();
+    if(!moved || !e.detail) choose((mode+1)%3);
+  },{signal});
+  slot.addEventListener('keydown',e=>{
+    if(e.key!=='ArrowLeft' && e.key!=='ArrowRight') return;
+    e.preventDefault();
+    tx=orbit=clamp(orbit+(e.key==='ArrowRight' ? .32 : -.32));
+    wake();
   },{signal});
   ready=true;
   resize();
@@ -126,7 +143,7 @@ export function mountStage() {
     if (!ready) return;
     ready=false;
     events.abort();
-    slot.disabled=true;
+    enable(false);
     observer.disconnect();
     context.revert();
     stop();

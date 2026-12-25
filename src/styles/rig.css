@@ -1,0 +1,100 @@
+#hero {
+  --bay: min(51vw, 860px);
+  --right: max(2.25vw, calc(var(--edge) - 34px));
+}
+.hero-title { width: 46%; z-index: 2; pointer-events: none; padding-bottom: 4svh; }
+.hero-title a { pointer-events: auto; }
+.discipline, .registration, .rig-console {
+  display: flex; align-items: center; gap: 12px;
+  font: 12px/1.2 Consolas, monospace; text-transform: uppercase; letter-spacing: .09em;
+}
+.discipline { font-weight: bold; }
+.discipline i {
+  padding: 4px 7px; font: bold 15px/1 Consolas,monospace; letter-spacing: -.08em;
+  background: var(--accent-yellow); border: 1px solid; border-radius: 3px;
+}
+#hero-title {
+  width: max-content; margin: .2em 0 .23em -.044em;
+  font: 700 min(9.4vw,15.9svh,156px)/.87 Arial, sans-serif; letter-spacing: -.085em;
+}
+.rotor { width: .58em; margin-left: .17em; fill: var(--accent-orange); vertical-align: .09em; }
+.intro { width: min(38ch,97%); font-size: clamp(16px,1.42vw,23px); line-height: 1.45; letter-spacing: -.026em; }
+.hero-actions { display: flex; align-items: center; gap: clamp(18px,2vw,34px); margin-top: clamp(20px,4svh,46px); font-size: 15px; font-weight: 600; }
+.hero-actions a { padding-block: 10px; }
+.hero-actions a:first-child {
+  display: flex; gap: 28px; align-items: center;
+  border-radius: 6px; padding: 13px 20px; color: white; background: var(--accent-cobalt);
+  box-shadow: 0 3px 0 #0e2f91; transition: transform .18s ease-out;
+}
+.hero-actions span { font: 24px/1 Arial,sans-serif; }
+.hero-actions a:first-child:hover { transform: translateY(-2px); }
+.hero-actions a:first-child:active { transform: translateY(2px); }
+.hero-actions a + a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.instrument {
+  position: absolute; right: var(--right); width: var(--bay); top: 3%; bottom: 15%;
+  padding: 0; border: 0; background: transparent; touch-action: pan-y pinch-zoom; cursor: grab;
+}
+.instrument:active { cursor: grabbing; }
+.instrument::before, .instrument::after {
+  content: '+'; font: 19px/1 Consolas, monospace; position: absolute; color: #12121288; top: 7%;
+}
+.instrument::before { left: 2%; }
+.instrument::after { right: 2%; }
+.rig-poster { width: 100%; height: 100%; }
+.instrument:not(:disabled) .rig-poster { visibility: hidden; }
+.instrument:disabled { cursor: default; }
+.instrument:disabled + .rig-console { visibility: hidden; }
+.rig-console {
+  position: absolute; width: var(--bay); right: var(--right); bottom: 6%;
+  justify-content: center; gap: 22px; isolation: isolate; transform: translate(0,0);
+}
+.rig-console span { display: flex; gap: 8px; align-items: center; font-size: 10px; letter-spacing: .045em; }
+.mode-strip {
+  display: inline-flex; padding: 3px; gap: 2px; background: var(--paper);
+  border: 1px solid #12121255; border-radius: 7px; box-shadow: 0 2px #12121224;
+}
+.mode-strip button { background: none; border: 0; padding: 11px 13px; font: 12px/1 Consolas, monospace; border-radius: 4px; }
+.mode-strip button:hover { background: var(--surface-muted); }
+.mode-strip [aria-pressed=true] { background: var(--ink); color: white; }
+.registration { position: absolute; bottom: calc(6% + 11px); color: var(--muted); font-size: 11px; }
+.registration b { color: var(--accent-orange); }
+.barcode {
+  width: 68px; height: 20px; background: repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 5px,currentColor 5px 6px,transparent 6px 8px,currentColor 8px 12px,transparent 12px 14px,currentColor 14px 15px,transparent 15px 17px);
+}
+@media (max-width: 1100px) {
+  .rig-console { gap: 12px; }
+  .rig-console span { font-size: 9px; }
+  .mode-strip button { padding-inline: 9px; }
+}
+@media (max-width: 899px) and (orientation: portrait), (max-width: 650px) {
+  #hero {
+    --right: 1%;
+    --bay: 98%;
+    display: grid; grid-template: auto minmax(0,1fr) auto auto auto / minmax(0,1fr);
+    padding-block: 4svh 4.5svh; justify-items: center; text-align: center;
+  }
+  .hero-title { display: contents; }
+  .discipline { grid-row: 1; font-size: 11px; gap: 8px; align-self: start; }
+  .discipline i { font-size: 12px; }
+  #hero-title { grid-row: 1; margin: 32px 0 0; font-size: min(17.8vw,9.3svh); }
+  .discipline, #hero-title, .intro, .hero-actions { grid-column: 1; pointer-events: auto; }
+  .instrument { grid-row: 2; grid-column: 1; position: relative; inset: auto; width: calc(100% + 6vw); height: 100%; min-height: 0; align-self: stretch; }
+  .instrument::before, .instrument::after { top: 12%; }
+  .registration { display: none; }
+  .rig-poster { position: absolute; inset: 0; }
+  .rig-console { position: static; grid-row: 3; gap: 9px; flex-direction: column; }
+  .rig-console span { font-size: 9px; }
+  .mode-strip button { padding: 12px 17px; }
+  .intro { grid-row: 4; margin-top: 3svh; font-size: clamp(14px,3.9vw,19px); }
+  .hero-actions { grid-row: 5; font-size: 14px; margin-top: 2.5svh; }
+  .hero-actions a:first-child { padding: 10px 16px; gap: 16px; }
+}
+@media (max-height: 660px) {
+  .registration, .rig-console span { display: none; }
+  .hero-title { padding-bottom: 0; }
+  .rig-console { bottom: 3%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-actions a:first-child { transition: none; }
+  .rig-console { display: none; }
+}

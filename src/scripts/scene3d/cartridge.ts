@@ -1,5 +1,5 @@
 import {
-  CanvasTexture, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial,
+  CanvasTexture, Group, Mesh, ShaderMaterial, MeshStandardMaterial,
   PlaneGeometry, SRGBColorSpace, type PerspectiveCamera,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -54,7 +54,25 @@ export function cartridge(camera: PerspectiveCamera, signal: AbortSignal, wake: 
   pins.forEach(p=>p.dispose());
   const palette = getComputedStyle(document.documentElement);
   const labels = cards.map(({dataset:d})=>insert(d.mark!,palette.getPropertyValue('--accent-'+d.accent),d.accent==='cobalt'));
-  const sticker = new Mesh(new PlaneGeometry(1.64,1.435),new MeshBasicMaterial({map:labels[0]}));
+  // A moving reflection across the printed label as the cartridge turns.
+  const ink = { label: {value: labels[0]}, glint: {value: 0} };
+  const sticker = new Mesh(new PlaneGeometry(1.64,1.435),new ShaderMaterial({
+    uniforms: ink,
+    vertexShader: `varying vec2 st;
+      void main(){
+        st=uv;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader: `varying vec2 st;
+      uniform sampler2D label;
+      uniform float glint;
+      void main(){
+        float strip=abs(st.x+st.y*.32-glint);
+        vec3 printColor=texture2D(label,st).rgb;
+        gl_FragColor=vec4(printColor+.14*exp(-strip*strip*52.),1.);
+        #include <colorspace_fragment>
+      }`
+  }));
   sticker.position.set(0,-.22,.236);
   shell.add(body,contacts,sticker);
   bay.classList.add('live');
@@ -80,7 +98,7 @@ export function cartridge(camera: PerspectiveCamera, signal: AbortSignal, wake: 
       if (index !== selected) {
         tabs[selected]?.removeAttribute('aria-current');
         tabs[index].setAttribute('aria-current','step');
-        sticker.material.map = labels[index];
+        ink.label.value = labels[index];
         selected = index;
       }
       const visible = size > 0 && Math.abs(offset) < height/2 + size;
@@ -98,9 +116,10 @@ export function cartridge(camera: PerspectiveCamera, signal: AbortSignal, wake: 
       const units = 2*depth/(height*p[5]);
       shell.position.set((2*cx/width-1+p[8])*depth/p[0],
         (1-2*(cy+offset)/height+p[9])*depth/p[5], -depth);
-      shell.scale.setScalar(size*units*(.405+.025*lift));
+      shell.scale.setScalar(size*units*(.415+.035*lift-.035*Math.abs(speed)));
       const yaw = Math.atan2(-shell.position.x,depth);
       const turn = progress-index;
+      ink.glint.value = -.38+lift*1.39+turn*2.8+speed*.44;
       shell.rotation.set(-.14+.12*speed, yaw-.24+.21*lift+turn*Math.PI, -.10-.10*speed+.08*lift,'YXZ');
       return Math.abs(speed)+Math.abs(hover-lift)>.002;
     },

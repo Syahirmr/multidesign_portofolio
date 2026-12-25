@@ -1,7 +1,7 @@
 ---
 import '../styles/global.css';
 const {
-  title = 'Syahir Mohamad Ramdhan — Pengembang Perangkat Lunak',
+  title = 'Syahir Mohamad Ramdhan — Pengembang Perangkat Lunak dan Produk Digital',
   description = 'Portofolio Syahir Mohamad Ramdhan, pengembang perangkat lunak di Bandung. Jelajahi proyek web, aplikasi mobile, otomasi, dan AI.',
 } = Astro.props;
 const origin = Astro.site ?? import.meta.env.SITE_URL ?? import.meta.env.CF_PAGES_URL ??
@@ -13,9 +13,8 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  {path === '/' && <link rel="preload" as="image" href="/images/hero-studio.webp" />}
   <link rel="canonical" href={origin ? new URL(path, origin) : path} />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23D96B27'/%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23FF5500'/%3E%3C/svg%3E" />
   <title>{title}</title>
   <meta name="description" content={description} />
 </head>

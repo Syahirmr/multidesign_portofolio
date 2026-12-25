@@ -1,151 +1,200 @@
 import {
-  BufferGeometry, CanvasTexture, Color, CylinderGeometry, Float32BufferAttribute,
-  Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace,
+  BoxGeometry, BufferGeometry, Color, Float32BufferAttribute, Group, InstancedMesh, Matrix4,
+  Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, ShaderMaterial, type Texture,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { artwork, display } from './workstationDisplay';
 
-// Printed fascia and LCD are rasterized only at assembly / on a deliberate toggle.
-function print(width: number, height: number, paint: (c: CanvasRenderingContext2D) => void) {
-  const sheet = document.createElement('canvas');
-  sheet.width = width;
-  sheet.height = height;
-  paint(sheet.getContext('2d')!);
-  const map = new CanvasTexture(sheet);
-  map.colorSpace = SRGBColorSpace;
-  map.anisotropy = 4;
-  return map;
+const black=0x0b0e15, dark=0x232732, alloy=0x454a54, steel=0x79818e;
+const orange=0xff5500, yellow=0xffd400, blue=0x2055ed;
+
+function assembly(parent: Group) {
+  const pieces: BufferGeometry[] = [];
+  function box(x:number,y:number,z:number,w:number,h:number,d:number,tint:number,r=0) {
+    const part = r ? new RoundedBoxGeometry(w,h,d,1,r) : new BoxGeometry(w,h,d).toNonIndexed();
+    const rgb = new Color(tint);
+    const colors = new Float32Array(part.getAttribute('position').count*3);
+    for(let i=0;i<colors.length;i+=3) rgb.toArray(colors,i);
+    part.setAttribute('color',new Float32BufferAttribute(colors,3));
+    pieces.push(part.translate(x,y,z));
+    return part;
+  }
+  function finish() {
+    const merged = mergeGeometries(pieces);
+    pieces.forEach(part=>part.dispose());
+    parent.add(new Mesh(merged,new MeshStandardMaterial({vertexColors:true,roughness:.56,metalness:.15})));
+  }
+  return {box,finish};
 }
 
-function display(alt: boolean) {
-  return print(720, 260, c => {
-    c.fillStyle = '#12181a';
-    c.fillRect(0, 0, 720, 260);
-    c.fillStyle = '#476065';
-    for (let i = 18; i < 720; i += 18) {
-      for (let j = 56; j < 240; j += 18) c.fillRect(i, j, 3, 3);
-    }
-    c.fillStyle = '#f4f1ea';
-    c.font = 'bold 27px monospace';
-    c.fillText(alt ? 'PULSA' : 'SINUS', 22, 36);
-    c.fillText('SR   /   BDG', 486, 36);
-    c.strokeStyle = alt ? '#ffd400' : '#10B981';
-    c.lineWidth = 8;
-    c.beginPath();
-    for (let i = 0; i <= 680; i++) {
-      const y = Math.sin(i * Math.PI / 113.33);
-      c.lineTo(i + 20, 148 - 73 * (alt ? Math.sign(y) : y));
-    }
-    c.stroke();
+function decal(parent:Group,map:Texture,w:number,h:number,x:number,y:number,z:number,flat=false) {
+  const plate=new Mesh(new PlaneGeometry(w,h),new MeshBasicMaterial({map,alphaTest:.4}));
+  plate.position.set(x,y,z);
+  if(flat) plate.rotation.x=-Math.PI/2;
+  parent.add(plate);
+}
+
+function keyboard(base: Group) {
+  const rows = [
+    'ESC F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 DEL',
+    '~ 1 2 3 4 5 6 7 8 9 0 - + RET:1.8',
+    'TAB:1.5 Q W E R T Y U I O P [ ] |:1.3',
+    'CAPS:1.8 A S D F G H J K L : " ENTER:2',
+    'SHIFT:2.2 Z X C V B N M , . / ↑ END:1.6',
+    'CTRL:1.4 FN ALT SPACE:6 ALT CTRL:1.4 ← ↓ →',
+  ].map(row=>row.split(' '));
+  const keys = new InstancedMesh(new RoundedBoxGeometry(.298,.098,.26,1,.034),
+    new MeshStandardMaterial({roughness:.6}),rows.flat().length);
+  const matrix=new Matrix4();
+  let n=0;
+  const legends=artwork(1600,600,c=>{
+    c.scale(320,320);
+    c.textAlign='center';
+    c.textBaseline='middle';
+    rows.forEach((row,i)=>{
+      const weights=row.map(k=>Number(k.split(':')[1]||1));
+      const gap=4.98/weights.reduce((a,b)=>a+b,0);
+      let left=.01;
+      row.forEach((k,j)=>{
+        const label=k.split(':')[0], unit=weights[j]*gap;
+        const x=left+unit/2,z=.16+i*.31;
+        left+=unit;
+        const color=['W','A','S','D'].includes(label)?orange:label==='ESC'?yellow:label==='ENTER'?blue:0x303440;
+        keys.setMatrixAt(n,matrix.makeScale((unit-.032)/.298,1,i===0 ? .84:1).setPosition(x-2.5,.064,z-1.19));
+        keys.setColorAt(n++,new Color(color));
+        c.fillStyle=color===yellow||color===orange?'#121212':'#e5e8ee';
+        c.font='bold '+(label.length===1 ? .134:.088)+'px monospace';
+        if(label==='SPACE') c.fillRect(x-.23,z+.05,.46,.012);
+        else c.fillText(label,x,z);
+      });
+    });
   });
+  base.add(keys);
+  decal(base,legends,5,1.875,0,.115,-.2525,true);
+}
+
+function peripherals(rig:Group) {
+  const cube=new Group(), chip=new Group();
+  rig.add(cube,chip);
+  const block=assembly(cube);
+  block.box(0,0,0,.73,.73,.73,orange,.092);
+  block.finish();
+  decal(cube,artwork(256,256,c=>{
+    c.strokeStyle='#161616'; c.lineWidth=16; c.lineJoin='round';
+    c.beginPath(); c.moveTo(85,80);c.lineTo(39,128);c.lineTo(85,176);
+    c.moveTo(171,80);c.lineTo(217,128);c.lineTo(171,176);
+    c.moveTo(150,60);c.lineTo(106,196);c.stroke();
+  }),.66,.66,0,0,.367);
+  const pcb=assembly(chip);
+  pcb.box(0,0,0,.84,.84,.16,blue,.04);
+  pcb.box(0,0,.105,.57,.57,.11,black,.04);
+  pcb.box(0,0,.165,.43,.43,.018,alloy);
+  for(const side of [-1,1]) for(let i=-3;i<=3;i++){
+    pcb.box(side*.447,i*.092,0,.17,.044,.072,0xe4b559);
+    pcb.box(i*.092,side*.447,0,.044,.17,.072,0xe4b559);
+  }
+  pcb.finish();
+  decal(chip,artwork(240,240,c=>{
+    c.fillStyle='#fff';c.font='bold 100px Arial';c.fillText('SR',48,153);
+    c.fillStyle='#ffd400';c.fillRect(24,20,22,22);
+  }),.43,.43,0,0,.177);
+  return {chip,cube};
 }
 
 export function heroRig() {
-  const rig = new Group();
-  const parts: BufferGeometry[] = [];
-  const ink = 0x202125, cream = 0xf4f1ea, black = 0x101114;
-  const orange = 0xff5500, blue = 0x1d4ed8, yellow = 0xffd400;
-  function add(g: BufferGeometry, color: number, x: number, y: number, z: number) {
-    const rgb = new Color(color);
-    const colors = new Float32Array(g.getAttribute('position').count * 3);
-    for (let i = 0; i < colors.length; i += 3) rgb.toArray(colors, i);
-    g.setAttribute('color', new Float32BufferAttribute(colors, 3));
-    parts.push(g.translate(x,y,z));
-    return g;
+  const rig=new Group(), base=new Group(), lid=new Group();
+  const {chip,cube}=peripherals(rig);
+  rig.add(base);
+  base.position.y=-1.06;
+  base.add(lid);
+  lid.position.set(0,.09,-1.53);
+  const body=assembly(base);
+  const {box}=body;
+  // Lower pan, contrasting seam, chamfered deck and keyboard recess.
+  box(0,-.221,0,5.54,.22,3.46,black,.09);
+  box(0,-.138,0,5.61,.106,3.51,steel,.043);
+  box(0,-.088,0,5.64,.167,3.54,alloy,.065);
+  box(0,-.004,-.25,5.14,.05,1.94,black,.025);
+  box(-.28,.001,1.19,1.88,.026,.85,steel,.013);
+  box(-.28,.009,1.19,1.84,.023,.81,0x383e49,.01);
+  box(-.28,.021,1.482,1.8,.004,.014,dark);
+  box(-.28,.021,1.54,.015,.004,.09,dark);
+  for(const side of [-1,1]){
+    box(2.04*side,.065,-1.54,.95,.23,.34,black,.06);
+    box(2.04*side,.167,-1.54,.83,.04,.24,steel,.02);
+    box(2.04*side,.192,-1.54,.47,.018,.055,orange);
+    box(side*2.808,-.156,-.946,.046,.174,1.35,black);
+    box(side*2.829,-.166,-.946,.016,.094,1.28,orange);
+    for(let i=0;i<13;i++) box(0,0,0,.062,.18,.052,dark).rotateX(.36).translate(side*2.84,-.152,-1.555+i*.102);
+    for(let i=0;i<2;i++){
+      box(side*2.82,-.119,.02+i*.426,.02,.093,.28,black);
+      box(side*2.833,-.112,.02+i*.426,.006,.026,.202,blue);
+    }
+    for(let i=0;i<5;i++) box(0,0,0,.048,.014,.56,side>0&&i===0?orange:dark)
+      .rotateY(-.55).translate(side*2.16+i*.098,.001,1.2);
+    box(side*1.984,-.124,1.769,1.27,.034,.012,orange);
   }
-  function box(x: number,y: number,z: number,w: number,h: number,d: number,r: number,color: number) {
-    return add(new RoundedBoxGeometry(w,h,d,2,r), color,x,y,z);
-  }
-  function dial(x: number,y: number,z: number,r: number,h: number,color: number) {
-    const base = new CylinderGeometry(r,r,h,36);
-    const g = base.toNonIndexed().rotateX(Math.PI / 2);
-    base.dispose();
-    return add(g,color,x,y,z);
-  }
-  // Sandwiched enclosure, seam, inset keyboard well and edge connectors.
-  box(0,0,-.29,4.96,3.15,.42,.16,0xbcbab2);
-  box(0,0,-.12,4.98,3.17,.14,.068,ink);
-  box(0,0,.075,5,3.2,.32,.135,cream);
-  box(0,-.92,.235,4.66,1.14,.08,.04,black);
-  for (let i=0; i<13; i++) box(2.485,.97-i*.115,-.27,.015,.05,.18,.006,ink);
-  box(-1.87,-1.576,-.28,.48,.025,.12,.012,black);
-  box(-1.87,-1.592,-.28,.36,.016,.037,.007,0x818187);
-  for (let i=0; i<2; i++) {
-    const x = 1.62 + i*.36;
-    dial(0,0,0,.108,.05,ink).rotateX(Math.PI/2).translate(x,-1.58,-.28);
-    dial(0,0,0,.062,.06,black).rotateX(Math.PI/2).translate(x,-1.59,-.28);
-  }
-  for (let i=0; i<14; i++) {
-    const x = -2.106 + i*.324;
-    box(x,-.93,.328,.308,1.036,.174,.035,0xfffdf6);
-    if (![2,6].includes(i%7)) box(x+.162,-.723,.46,.19,.655,.176,.034,ink);
-  }
-  // Large encoders with separate collars, caps and index marks.
-  const colors = [blue,orange,yellow,ink];
-  for (let i=0; i<4; i++) {
-    const x = -.35+i*.57;
-    dial(x,.834,.26,.256,.061,ink);
-    dial(x,.834,.396,.219,.28,colors[i]);
-    dial(x,.834,.54,.199,.014,colors[i]);
-    box(0,.13,0,.031,.125,.014,.006,i===2?ink:cream)
-      .rotateZ([.78,-.6,.19,-1][i]).translate(x,.834,.55);
-  }
-  box(-1.494,.799,.295,1.69,.75,.153,.07,ink);
-  for (let i=0; i<9; i++) {
-    const x = -2.13 + i*.443;
-    box(x,.05,.25,.411,.393,.05,.022,0x595954);
-    box(x,.05,.325,.366,.355,.16,.048,[orange,ink,ink,cream,cream,cream,blue,blue,yellow][i]);
-    box(x,.09,.408,.095,.026,.008,.004,[1,2,6,7].includes(i)?cream:ink);
-  }
-  box(1.855,.05,.32,.827,.373,.175,.05,orange);
-  box(1.855,.05,.41,.22,.034,.01,.004,ink);
-  const body = mergeGeometries(parts);
-  parts.forEach(g=>g.dispose());
-  const plastic = new MeshStandardMaterial({ vertexColors:true, roughness:.58 });
-  rig.add(new Mesh(body,plastic));
+  for(let i=0;i<26;i++) box((i-12.5)*.105,.004,-1.475,.058,.018,.241,black);
+  for(let i=0;i<3;i++) box(.54+i*.15,-.096,1.771,.084,.033,.012,[0x69ffbd,0xffffff,orange][i]);
+  box(1.125,.006,1.263,.45,.026,.46,blue,.012);
+  decal(base,artwork(240,240,c=>{
+    c.fillStyle='#fff'; c.font='bold 104px Arial'; c.fillText('SR.',32,155);
+    c.fillStyle='#ffd400';c.fillRect(32,178,172,14);
+  }),.44,.44,1.125,.022,1.263,true);
+  body.finish();
+  keyboard(base);
 
-  const label = print(1440,900,c=>{
-    c.fillStyle='#252527';
-    c.font='bold 58px Arial';
-    c.fillText('SR.',30,75);
-    c.font='bold 24px monospace';
-    c.fillText('SINTESIS  /  BANDUNG',154,71);
-    c.fillRect(30,92,455,3);
-    for (let i=0; i<4; i++) {
-      const x = 615 + i*171;
-      c.textAlign='center';
-      c.fillText(['NADA','WARNA','TEMPO','LEVEL'][i],x,64);
-      for (let a=-2.4; a<=2.41; a+=.24) {
-        c.fillRect(x+Math.sin(a)*90,200-Math.cos(a)*90,5,6);
-      }
-    }
-    for (let i=0;i<7;i++) for(let j=0;j<12;j++) {
-      c.beginPath();
-      c.arc(1232+i*26,42+j*26,8,0,Math.PI*2);
-      c.fill();
-    }
-    c.fillRect(30,336,1380,2);
-    c.fillRect(30,522,1380,2);
-  });
-  const panel = new Mesh(new PlaneGeometry(4.8,3),new MeshBasicMaterial({map:label,alphaTest:.45}));
-  panel.position.z=.237;
-  const screen = new Mesh(new PlaneGeometry(1.54,.56),new MeshBasicMaterial({map:display(false)}));
-  screen.position.set(-1.494,.799,.374);
-  rig.add(panel,screen);
+  const bezel=assembly(lid);
+  bezel.box(0,1.756,-.075,5.58,3.52,.161,0x383d49,.077);
+  bezel.box(0,1.756,-.003,5.528,3.47,.067,black,.032);
+  bezel.box(0,3.478,-.054,.84,.13,.158,dark,.04);
+  bezel.box(0,3.467,.034,.06,.048,.026,steel,.012);
+  bezel.box(.103,3.466,.034,.026,.026,.018,0x69ffbd);
+  bezel.box(0,.14,.038,.43,.035,.014,orange);
+  for(const x of [-2.25,2.25]) bezel.box(x,.136,.04,.62,.052,.02,alloy);
+  bezel.finish();
+  const maps=[0,1,2].map(display);
+  const uniforms={page:{value:maps[0]},reveal:{value:1}};
+  const screen=new Mesh(new PlaneGeometry(5.288,3.1728),new ShaderMaterial({
+    uniforms,
+    vertexShader:`varying vec2 st;
+      void main(){st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`uniform sampler2D page;
+      uniform float reveal;
+      varying vec2 st;
+      void main(){
+        vec3 color=texture2D(page,st).rgb;
+        float edge=st.y+reveal*1.2-1.;
+        float glass=.039*pow(st.x*st.y,2.);
+        gl_FragColor=vec4(color*(.16+.84*smoothstep(-.1,.14,edge))+glass+.08*exp(-abs(edge)*60.),1.);
+        #include <colorspace_fragment>
+      }`
+  }));
+  screen.position.set(0,1.823,.034);
+  lid.add(screen);
   return {
     rig,
-    toggle(active:boolean) {
-      screen.material.map?.dispose();
-      screen.material.map=display(active);
+    select(index:number) { uniforms.page.value=maps[index]; },
+    pose(open:number,scan:number,turn:number,tilt:number,hover:number) {
+      lid.rotation.x=1.46-1.73*open;
+      uniforms.reveal.value=scan;
+      base.rotation.set(.09*tilt,.58*turn+.25*(1-open),-.032*turn,'YXZ');
+      base.position.y=-1.06+hover*.075-(1-open)*.18;
+      cube.position.set(-3.4-.2*turn,1.36+hover*.14+(1-open)*.62,.2);
+      cube.rotation.set(-.1,.04+turn*.43,-.24-.2*hover);
+      chip.position.set(3.86+turn*.12,-.37-hover*.15-(1-open)*.48,1.44);
+      chip.rotation.set(-.12,.94-turn*.46,.28+hover*.15,'YXZ');
     },
     dispose() {
-      for(const mesh of [panel,screen]) {
-        mesh.material.map?.dispose();
+      rig.traverse(mesh=>{
+        if(!(mesh instanceof Mesh)) return;
+        if(mesh instanceof InstancedMesh) mesh.dispose();
         mesh.geometry.dispose();
+        mesh.material.map?.dispose();
         mesh.material.dispose();
-      }
-      body.dispose();
-      plastic.dispose();
+      });
+      maps.forEach(map=>map.dispose());
     }
   };
 }
