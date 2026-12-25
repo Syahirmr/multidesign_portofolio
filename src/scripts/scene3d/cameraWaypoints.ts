@@ -1,6 +1,8 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { PerspectiveCamera } from 'three';
+import type { PerspectiveCamera } from 'three';
+import type { cartridge } from './cartridge';
+import { deckGeom } from '../scrollEngine';
 
 const poses = [
   // azimuth, elevation, distance, grid opacity
@@ -11,14 +13,14 @@ const poses = [
   [.18,.10,13,.17],
 ];
 
-export function cameraWaypoints(camera:PerspectiveCamera, slot:HTMLElement, wake:()=>void) {
+export function cameraWaypoints(camera:PerspectiveCamera, slot:HTMLElement, wake:()=>void, module:ReturnType<typeof cartridge>) {
   const stops = ['projects','credentials','journey','contact'].map(id=>document.getElementById(id)!);
   const header = document.querySelector('header')!;
   const clamp = gsap.utils.clamp(0,1);
   const mix = (a:number,b:number,t:number) => a+(b-a)*t;
   const ease = (t:number) => t*t*(3-2*t);
   let width=1, height=1, cx=0, cy=0, travel=1;
-  let limits:number[] = [];
+  let limits:number[] = [], release=0;
   function measure() {
     width = document.documentElement.clientWidth;
     height = window.innerHeight;
@@ -31,14 +33,16 @@ export function cameraWaypoints(camera:PerspectiveCamera, slot:HTMLElement, wake
     const max = ScrollTrigger.maxScroll(window);
     limits = [0,...stops.map(el=>Math.min(max,el.getBoundingClientRect().top+y-header.offsetHeight))];
     limits[4] = max;
+    release = stops[0].getBoundingClientRect().bottom + y - height;
+    module.measure(header.offsetHeight);
   }
   measure();
-  // Don't redraw a stationary floor while a long section scrolls over it.
+  // The deck also responds to velocity. Outside it, skip long stationary holds.
   let last = -1;
   function update(self: ScrollTrigger) {
     const y = self.progress * self.end;
     const hold = limits.findIndex((stop, i) =>
-      i > 0 && y >= stop && y < limits[i+1] - height*1.25);
+      i > 0 && y >= stop && y < limits[i+1] - height*1.25 && (i!==1 || y>release+height));
     const position = hold > 0 ? limits[hold] : y;
     if (last !== position) wake();
     last = position;
@@ -46,15 +50,22 @@ export function cameraWaypoints(camera:PerspectiveCamera, slot:HTMLElement, wake
   const trigger = ScrollTrigger.create({
     start:0, end:'max', scrub:true, onUpdate:update, onRefresh:()=>{ measure(); wake(); }
   });
-  return (still:boolean) => {
+  return (still:boolean, ms:number) => {
     const y = still ? 0 : trigger.progress * trigger.end;
     let i=0;
     while(i<3 && y>=limits[i+1]) i++;
-    // Hold the project view while reading the deck. Approach the next chapter on entry.
+    // Approach the next chapter on entry, independent of the local cartridge turn.
     const end=limits[i+1], start=i===0 ? 0 : Math.max(limits[i], end-height*1.25);
     const t=ease(clamp((y-start)/Math.max(1,end-start)));
     const param=(k:number)=>mix(poses[i][k],poses[i+1][k],t);
-    const az=param(0), el=param(1);
+    let project = 0;
+    const offset = Math.max(0,limits[1]-y) - Math.max(0,y-release);
+    for (let n=1; n<deckGeom.length; n++) {
+      const {start,height} = deckGeom[n];
+      project += ease(clamp(1 + (y-start)/height));
+    }
+    const orbit = Math.min(1, project/Math.max(1,deckGeom.length-1)) * (i===1 ? 1-t : 0);
+    const az=param(0)+orbit*.46, el=param(1)+orbit*.08;
     const exit=ease(clamp(y/travel));
     const distance=param(2)*(1-.1*exit);
     const center=ease(clamp((y-travel)/Math.max(1,limits[1]-travel)));
@@ -63,6 +74,7 @@ export function cameraWaypoints(camera:PerspectiveCamera, slot:HTMLElement, wake
     camera.position.setFromSphericalCoords(distance,Math.PI/2-el,az);
     // Preserve azimuth at the pole. lookAt loses the heading directly above the table.
     camera.rotation.set(-el, az, 0, 'YXZ');
-    return {exit,strength:param(3) * (width<650 ? 1-.45*(1-exit) : 1)};
+    const moving = module.update(y, offset, project, width, height, ms);
+    return {exit,moving,strength:param(3) * (width<650 ? 1-.45*(1-exit) : 1)};
   };
 }

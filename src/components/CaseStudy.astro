@@ -10,7 +10,7 @@ const pair = project.figures.find(f => f.kind === 'comparison' && hasFigure(f));
 const [hero,...support] = images;
 support.sort((a, b) => Number(b.src.includes('architecture')) - Number(a.src.includes('architecture')));
 const lead = project.leadResult;
-const moments = ['Ringkasan','Solusi','Hasil','Batasan'];
+const moments = ['Ringkasan','Cara kerja','Hasil','Batasan'];
 ---
 <article class="case-study">
   <div class="case-camera">
@@ -24,21 +24,20 @@ const moments = ['Ringkasan','Solusi','Hasil','Batasan'];
     </nav>
     <section class="beat artifact" aria-label="Ringkasan">
       <div class="case-heading">
-        <p class="eyebrow">{project.category} · {project.year}</p>
+        <p class="eyebrow">{project.category}{project.year && ' · ' + project.year}</p>
         <h1>{project.title}<span>.</span></h1>
-        <p>{project.summary}</p>
+        <p><b>Masalah</b> {project.problem}</p>
+        <p><b>Solusi</b> {project.summary}</p>
       </div>
       {hero && <figure><img src={hero.src} width={hero.width} height={hero.height} alt={hero.alt} /></figure>}
       <div class="hero-stat">
         <strong>{project.reel.value ?? lead.value}</strong>
-        <span>{project.reel.value ? project.reel.label : lead.label}</span>
+        <span>{project.reel.label ?? lead.label}</span>
       </div>
     </section>
-    <section class="beat architecture" aria-label="Masalah dan solusi">
+    <section class="beat architecture" aria-label="Cara kerja">
       <div>
-        <h2>Masalah<span>.</span></h2>
-        <p>{project.problem}</p>
-        <h3>Solusi</h3>
+        <h2>Cara kerja<span>.</span></h2>
         <ul>{project.approach.map(step => <li>{step}</li>)}</ul>
       </div>
       {support.length ? <div class="studies">
@@ -54,7 +53,7 @@ const moments = ['Ringkasan','Solusi','Hasil','Batasan'];
     </section>
     <section class="beat proof" aria-label="Hasil uji">
       <div>
-        <h2>Hasil uji<span>.</span></h2>
+        <h2>Hasil<span>.</span></h2>
         {pair ? <CompareSlider pair={pair} /> : <div class="primary-proof">
           <strong>{lead.value}</strong><b>{lead.label}</b><p>{lead.context}</p>
         </div>}

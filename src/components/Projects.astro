@@ -5,11 +5,14 @@ import ProjectRow from './ProjectRow.astro';
 <section id="projects" aria-label="Proyek pilihan">
   <nav class="rail" aria-label="Pilih proyek">
     <div class="eyebrow">Proyek pilihan</div>
+    <div class="cartridge-bay" aria-hidden="true"></div>
     <div class="stops">
       {flagships.map(project => (
-        <a href={'#' + project.slug} aria-label={project.title} title={project.title}></a>
+        <a style={{ '--chip': 'var(--accent-' + project.reel.accent + ')' }} href={'#' + project.slug} aria-label={project.title} title={project.title}></a>
       ))}
     </div>
   </nav>
-  {flagships.map((project, index) => <ProjectRow project={project} index={index} />)}
+  <div class="folios">
+    {flagships.map((project, index) => <ProjectRow project={project} index={index} />)}
+  </div>
 </section>

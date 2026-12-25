@@ -23,7 +23,7 @@ export interface Figure {
 interface Project {
   slug: string;
   order: number;
-  year: number;
+  year?: number;
   title: string;
   category: string;
   summary: string;
@@ -37,7 +37,13 @@ interface Project {
 
 export interface Flagship extends Project {
   tier: 'flagship';
-  reel: { hook: string; label: string; value?: string };
+  status: 'published' | 'draft';
+  reel: {
+    accent: 'orange' | 'cobalt' | 'yellow' | 'green';
+    mark: string;
+    label?: string;
+    value?: string;
+  };
   graphic: Graphic;
   leadResult: Result;
   problem: string;
@@ -55,15 +61,15 @@ const image = (file: string, alt: string, caption: string, width = 1600, height 
   kind: 'image', src: '/images/projects/' + file + '.webp', alt, caption, width, height,
 });
 
-export const flagships: Flagship[] = [
+const catalog: Flagship[] = [
   {
-    tier: 'flagship', order: 1, year: 2026, slug: 'siagabanjir', title: 'SiagaBanjir',
+    tier: 'flagship', status: 'published', order: 1, year: 2026, slug: 'siagabanjir', title: 'SiagaBanjir',
     category: 'RAG & keamanan AI',
-    reel: { hook: 'Panduan banjir dengan rujukan resmi.', label: 'Gold Hit@4' },
-    summary: 'SiagaBanjir hanya menjawab pertanyaan tentang banjir jika ada rujukan yang cukup kuat.',
+    reel: { accent: 'cobalt', mark: 'SB', label: 'Rujukan tepat di 4 hasil teratas' },
+    summary: 'SiagaBanjir mencari panduan resmi, menyertakan sumber, dan menolak menjawab jika buktinya lemah.',
     leadResult: { label: 'Gold Hit@4', value: '91,3%', context: 'Rujukan yang tepat masuk empat hasil teratas untuk 21 dari 23 pertanyaan yang memenuhi syarat.' },
     graphic: { kind: 'count', hits: 21, total: 23 },
-    problem: 'Chatbot bisa mengarang prakiraan banjir atau memberi saran sanitasi yang berbahaya. Kapan jawabannya bisa dipercaya?',
+    problem: 'Saran banjir dari chatbot bisa keliru dan membahayakan warga.',
     approach: [
       'Saya memilih 54 kutipan dari delapan dokumen BNPB, BMKG, Kemenkes, dan CDC. Dengan 30 pertanyaan yang sama, saya membandingkan jawaban model tanpa pencarian dan dengan BM25.',
       'Sistem menolak hasil dengan skor di bawah 0,30. SafetyGuard memeriksa pertanyaan dan jawaban. Chatbot juga mengecek rujukan dan mengingat tiga giliran percakapan.',
@@ -88,13 +94,13 @@ export const flagships: Flagship[] = [
     ],
   },
   {
-    tier: 'flagship', order: 2, year: 2026, slug: 'tirai', title: 'TIRAI',
+    tier: 'flagship', status: 'published', order: 2, year: 2026, slug: 'tirai', title: 'TIRAI',
     category: 'Privasi & full-stack',
-    reel: { hook: 'Data penerima bantuan terenkripsi.', label: 'Uji API lolos' },
-    summary: 'TIRAI mengenkripsi data penerima ZISWAF di browser. Petugas perlu menulis alasan untuk membukanya.',
+    reel: { accent: 'orange', mark: 'TR', label: 'Skenario API lolos' },
+    summary: 'TIRAI mengenkripsi data di browser dan mencatat alasan setiap kali petugas membuka data.',
     leadResult: { label: 'Skenario API yang lolos', value: '26/26', context: 'Pengujian mencakup akses antarunit, penolakan CSRF, dan penghapusan data.' },
     graphic: { kind: 'count', hits: 26, total: 26 },
-    problem: 'Petugas perlu melihat data sensitif penerima bantuan. Di basis data bersama, server bisa membaca isinya dan alasan akses sulit dilacak.',
+    problem: 'Data penerima bantuan bisa terbaca di server. Siapa yang membukanya pun sulit dilacak.',
     approach: [
       'Browser membuat kunci terpisah untuk autentikasi dan enkripsi. AES-256-GCM mengenkripsi tiap catatan, lalu ECDH P-256 melindungi kuncinya. Server hanya menyimpan data penerima yang terenkripsi.',
       'Lima peran dan sepuluh izin mengatur akses antarunit. Fitur Singkap meminta alasan tertulis, mencatat akses, lalu mengunci data setelah 60 detik.',
@@ -119,13 +125,13 @@ export const flagships: Flagship[] = [
     ],
   },
   {
-    tier: 'flagship', order: 3, year: 2026, slug: 'coco-colorization', title: 'COCO Colorization',
+    tier: 'flagship', status: 'published', order: 3, year: 2026, slug: 'coco-colorization', title: 'COCO Colorization',
     category: 'Computer vision',
-    reel: { hook: 'Warnai foto hitam putih.', label: 'PSNR' },
-    summary: 'Saya menguji cara melatih U-Net agar warna foto lebih hidup sebelum mengganti model.',
+    reel: { accent: 'yellow', mark: 'CC', label: 'PSNR pada 2.000 foto uji' },
+    summary: 'Saya memperbaiki data latih dan memberi bobot lebih pada warna pekat saat melatih model.',
     leadResult: { label: 'Kualitas rekonstruksi (PSNR)', baseline: '23,49 dB', value: '24,48 dB', context: 'V2 naik 0,99 dB pada 2.000 gambar uji COCO 2017.' },
     graphic: { kind: 'bars', title: 'Skor kekayaan warna', series: [['Model awal', 11.39], ['U-Net revisi', 19.92], ['ResNet34-UNet', 22.23], ['Foto asli', 41.23]] },
-    problem: 'Warna hasil U-Net tampak pucat. Fungsi loss lebih mengutamakan piksel kusam, sementara pembalikan vertikal dan variasi warna mendistorsi gambar latih.',
+    problem: 'Model awal menghasilkan warna pucat pada foto hitam putih.',
     approach: [
       'Untuk tiga kali pelatihan, saya memakai pembagian COCO 2017 yang sama (seed 42). Ada 10.000 gambar latih, 2.000 untuk validasi, dan 2.000 untuk pengujian.',
       'V1 tetap memakai U-Net dengan Smooth L1 tanpa augmentasi bermasalah. V2 memadukan encoder ResNet34 pralatih dan decoder U-Net, memberi bobot L1 lebih besar pada warna pekat, dan memakai perceptual loss VGG16.',
@@ -150,13 +156,13 @@ export const flagships: Flagship[] = [
     ],
   },
   {
-    tier: 'flagship', order: 4, year: 2026, slug: 'agentic-campus', title: 'Agentic Campus',
+    tier: 'flagship', status: 'published', order: 4, year: 2026, slug: 'agentic-campus', title: 'Agentic Campus',
     category: 'Agen AI & NLP',
-    reel: { hook: 'Cek kemiripan topik skripsi.', label: 'Akurasi klasifikasi' },
-    summary: 'Agentic Campus membandingkan topik skripsi dengan 1.136 abstrak informatika berbahasa Indonesia dan merevisi usulan judul yang terlalu mirip.',
+    reel: { accent: 'green', mark: 'AC', label: 'Akurasi klasifikasi topik' },
+    summary: 'Agentic Campus membandingkan draf dengan 1.136 abstrak dan merevisi usulan yang terlalu mirip.',
     leadResult: { label: 'Akurasi klasifikasi', value: '87,50%', context: '±4,47% pada 200 contoh berlabel dengan validasi silang 5-fold berstrata.' },
     graphic: { kind: 'flow', steps: ['Cek draf', 'Cek topik', 'Usulan', 'Verifikasi'] },
-    problem: 'Draf yang samar atau melenceng membuat saran judul kurang berguna. Judul yang tampak cocok pun bisa mengulang topik lama.',
+    problem: 'Judul skripsi yang terdengar baru bisa mengulang topik lama.',
     approach: [
       'Saya menyaring draf di awal enam tahap LangGraph. Sistem menolak draf dengan kurang dari lima token bermakna atau yang terlalu jauh dari bidang kajian.',
       'Saya melatih dan mengalibrasi model empat kelas dengan 200 contoh berlabel. Sistem mencari lima kecocokan berbeda dan memakai sepuluh klaster K-Means untuk mengukur kejenuhan topik.',
@@ -180,13 +186,13 @@ export const flagships: Flagship[] = [
     ],
   },
   {
-    tier: 'flagship', order: 5, year: 2026, slug: 'n8n-guardrails', title: 'n8n Production Guardrails',
+    tier: 'flagship', status: 'published', order: 5, year: 2026, slug: 'n8n-guardrails', title: 'n8n Production Guardrails',
     category: 'Otomasi workflow',
-    reel: { hook: 'Cegah data ganda di Sheets.', value: '100%', label: 'Kecocokan kolom CSV' },
-    summary: 'Otomasi Gmail ke Sheets mengecek ID pesan sebelum menambah baris dan mencatat kegagalan di satu tempat.',
+    reel: { accent: 'orange', mark: 'n8n', value: '100%', label: 'Kolom CSV sesuai skema' },
+    summary: 'Workflow n8n mengecek ID pesan, melewati duplikat, dan mencatat kegagalan di satu tempat.',
     leadResult: { label: 'Uji langsung di n8n', value: 'Duplikat dilewati', context: 'Uji di n8n memastikan duplikat dilewati dan kegagalan masuk ke lembar Error_Logs.' },
     graphic: { kind: 'flow', steps: ['Gmail', 'Cek ID', 'Lewati atau tulis'] },
-    problem: 'Impor berulang bisa menggandakan data calon pelanggan. Tanpa catatan terpusat, tim sulit tahu kapan data gagal masuk.',
+    problem: 'Impor email berulang bisa menggandakan data pelanggan di Google Sheets.',
     approach: [
       'Saya membuat dua workflow. Free Starter merapikan kolom kosong, mencatat kegagalan di Google Sheets, dan mengirim notifikasi ke Telegram dan Slack sekaligus.',
       'Pro Ops Kit mengecek ID tiap pesan Gmail, melewati duplikat, dan memberi jeda satu detik antarpermintaan. Jika gagal, sistem mencoba hingga empat kali dengan jeda lima detik.',
@@ -206,7 +212,23 @@ export const flagships: Flagship[] = [
       image('n8n-idempotency', 'Alur deteksi duplikat', 'Pencatatan tanpa duplikasi.', 1280, 720),
     ],
   },
+  {
+    tier: 'flagship', status: 'draft', order: 6, slug: 'noura-bouquet', title: 'Noura Bouquet Studio',
+    category: 'PWA & inventaris',
+    reel: { accent: 'green', mark: 'NB', value: 'FIFO', label: 'Urutan pemakaian stok' },
+    problem: 'Saat harga bahan berubah, biaya tiap buket sulit dihitung dari catatan stok terpisah.',
+    summary: 'PWA ini mencocokkan hasil OCR Gemini dengan stok, memakai bahan terlama lebih dulu, lalu menghitung HPP otomatis.',
+    approach: ['Cocokkan nama bahan hasil OCR dengan inventaris.', 'Gunakan harga dari stok terlama untuk menghitung harga pokok produksi tiap buket.'],
+    graphic: { kind: 'flow', steps: ['OCR', 'Stok', 'FIFO', 'HPP'] },
+    leadResult: { label: 'Penghitungan biaya', value: 'HPP otomatis', context: 'Biaya bahan mengikuti urutan pemakaian stok.' },
+    evaluation: [], limitations: ['Ketepatan HPP bergantung pada catatan jumlah dan harga bahan.'],
+    stack: ['PWA', 'Gemini OCR', 'Auto-FIFO'], links: [],
+    figures: [image('noura-bouquet', 'Inventaris Noura Bouquet Studio', 'Stok bahan dan biaya buket.')],
+  },
 ];
+
+// Single publication boundary for the deck, assets, next links and getStaticPaths.
+export const flagships = catalog.filter(project => project.status === 'published');
 
 export const archive: ArchiveProject[] = [
   {

@@ -40,7 +40,9 @@ import ContactModal from '../components/ContactModal.astro';
     </div>
     <div class="sheet-content"></div>
   </dialog>
-  <span class="context-cursor" aria-hidden="true"></span>
+  <span class="context-cursor" aria-hidden="true">
+    <span>Lihat kasus ↗</span><span>Bandingkan ↔</span><span>Putar ▶</span>
+  </span>
   <script>
     import '../scripts/scrollEngine';
     import '../scripts/spatialMotion';
@@ -48,6 +50,23 @@ import ContactModal from '../components/ContactModal.astro';
     requestAnimationFrame(() => requestAnimationFrame(async () => {
       const { mountStage } = await import('../scripts/scene3d/stage');
       const dispose = mountStage();
+      // Avoid intrinsic image updates during the first desktop scroll. Keep native
+      // lazy loading on touch devices, metered connections and busy main threads.
+      const network = (navigator as Navigator & {
+        connection?: { saveData?: boolean; effectiveType?: string };
+      }).connection;
+      if (matchMedia('(min-width: 900px) and (pointer: fine)').matches &&
+          !network?.saveData && (!network?.effectiveType || network.effectiveType === '4g') &&
+          'requestIdleCallback' in window) {
+        requestIdleCallback(() => {
+          if (document.hidden || document.querySelector('dialog[open]')) return;
+          for (const image of document.querySelectorAll<HTMLImageElement>('main img[loading=lazy]')) {
+            image.fetchPriority = 'low';
+            image.decoding = 'async';
+            image.loading = 'eager';
+          }
+        });
+      }
       window.addEventListener('pagehide', e => {
         if (!e.persisted) dispose?.();
       });

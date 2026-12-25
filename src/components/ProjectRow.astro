@@ -8,26 +8,28 @@ const { slug, title, reel, figures } = project;
 const href = casePath(project);
 const image = figures.find(f => f.kind === 'image' && hasFigure(f));
 const pair = figures.find(f => f.kind === 'comparison' && hasFigure(f));
-if (reel.hook.trim().split(/\s+/).length > 10) throw new Error('Hook exceeds ten words: ' + slug);
 ---
 <span class="landing" id={slug} style={{ '--level': index }} aria-hidden="true"></span>
-<article class="project" style={{ '--level': index }} aria-labelledby={slug + '-title'}>
+<article class="project" data-mark={reel.mark} data-accent={reel.accent}
+  style={{ '--level': index, '--chip': 'var(--accent-' + reel.accent + ')' }} aria-labelledby={slug + '-title'}>
   <div class="folio">
     <div class="project-copy">
+      <span class="module-tag">{project.category}</span>
       <h2 id={slug + '-title'}>{title}</h2>
-      <p class="hook">{reel.hook}</p>
-      <p class="result"><strong>{reel.value ?? project.leadResult.value}</strong> <span>{reel.label}</span></p>
+      <p class="brief"><b>Masalah</b> {project.problem}</p>
+      <p class="brief"><b>Solusi</b> {project.summary}</p>
+      {reel.label && <p class="result"><strong>{reel.value ?? project.leadResult.value}</strong> <span>{reel.label}</span></p>}
       <a class="text-link" href={href} aria-label={'Studi kasus ' + title}>Lihat studi kasus ↗</a>
     </div>
     <div class="stage">
-      {pair ? <CompareSlider pair={pair} /> : image && (
+      {pair ? <CompareSlider pair={pair} /> : image ? (
         <a class="art" href={href} tabindex="-1" data-tilt data-cursor="View case ↗" aria-label={'Studi kasus ' + title}>
           <div class="panel">
             <img src={image.src} width={image.width} height={image.height} alt={image.alt} decoding="async" loading="lazy" />
             <div class="sheen" aria-hidden="true"></div>
           </div>
         </a>
-      )}
+      ) : <p class="module-flow">{project.stack.join(" · ")}</p>}
     </div>
     <span class="dim" aria-hidden="true"></span>
   </div>

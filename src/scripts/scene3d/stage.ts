@@ -2,6 +2,7 @@ import { DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, WebGLRende
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { cameraWaypoints } from './cameraWaypoints';
+import { cartridge } from './cartridge';
 import { heroRig } from './heroRig';
 import { floorGrid } from './retroGridShader';
 
@@ -39,13 +40,15 @@ export function mountStage() {
       gsap.ticker.add(draw);
     }
   }
+  scene.add(camera);
+  const module = cartridge(camera, signal, wake);
   let pose:ReturnType<typeof cameraWaypoints>;
-  const context=gsap.context(()=>{ pose=cameraWaypoints(camera,slot,wake); });
+  const context=gsap.context(()=>{ pose=cameraWaypoints(camera,slot,wake,module); });
 
   function draw(_time:number, ms:number) {
     if (paused()) return stop();
     const still=reduced.matches;
-    const {exit,strength}=pose(still);
+    const {exit,strength,moving}=pose(still,ms);
     const decay=Math.exp(-15*Math.min(ms,50)/1000);
     x=tx+(x-tx)*decay;
     y=ty+(y-ty)*decay;
@@ -58,7 +61,7 @@ export function mountStage() {
     grid.material.uniforms.contact.value=1-exit;
     renderer.render(scene,camera);
     if (slot.disabled) slot.disabled=false;
-    if (still || Math.abs(x-tx)+Math.abs(y-ty)+Math.abs(lift-hover)+pulse<.001) stop();
+    if (still || (!moving && Math.abs(x-tx)+Math.abs(y-ty)+Math.abs(lift-hover)+pulse<.001)) stop();
   }
   function reset(){
     tx=ty=hover=0;
@@ -127,6 +130,7 @@ export function mountStage() {
     observer.disconnect();
     context.revert();
     stop();
+    module.dispose();
     device.dispose();
     grid.material.dispose();
     grid.geometry.dispose();

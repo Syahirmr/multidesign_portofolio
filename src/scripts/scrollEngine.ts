@@ -10,8 +10,8 @@ export const lenis = new Lenis({ autoRaf: false, smoothWheel: !reduced.matches }
 const menu = document.querySelector<HTMLDialogElement>('#drawer')!;
 const locks = Array.from(document.querySelectorAll('dialog'));
 lenis.on('scroll', () => {
-  // stop/start emit synthetic scroll events while changing overflow. Don't read geometry then.
-  if (!lenis.isStopped && !locks.some(d => d.open)) ScrollTrigger.update();
+  // Native scrolling already notifies ScrollTrigger. Only forward interpolated Lenis frames.
+  if (lenis.isScrolling === 'smooth' && !lenis.isStopped && !locks.some(d => d.open)) ScrollTrigger.update();
 });
 
 // Advance only during smooth scroll. The GSAP wake-up tick can run synchronously.
@@ -52,19 +52,22 @@ const nav = document.querySelectorAll<HTMLAnchorElement>('header a, .drawer-link
 const cards = Array.from(sections[2].querySelectorAll<HTMLElement>('.project'));
 let headerH = 73;
 let trackTravel = 0;
-let deckGeom: { top: number; height: number }[] = [];
+export let deckGeom: { height: number; start: number }[] = [];
 let starts: number[] = [], current = '';
-let spy: IntersectionObserver;
+
 const track = document.querySelector<HTMLElement>('.camera-track')!;
 let camera: ScrollTrigger | undefined;
 
 function measureLayout() {
   headerH = header.offsetHeight;
   trackTravel = track.offsetHeight + headerH - innerHeight;
-  deckGeom = cards.map(card => ({
-    top: parseFloat(getComputedStyle(card).top) || 0,
-    height: card.offsetHeight,
-  }));
+  // refreshInit runs after ScrollTrigger’s debounced resize, before animation writes.
+  const scroll = window.scrollY;
+  deckGeom = cards.map(card => {
+    const top = parseFloat(getComputedStyle(card).top) || headerH;
+    const start = card.previousElementSibling!.getBoundingClientRect().top + scroll - top;
+    return { height: card.offsetHeight, start };
+  });
 }
 ScrollTrigger.addEventListener('refreshInit', measureLayout);
 measureLayout();
@@ -170,16 +173,14 @@ motion.add('((max-width: 768px) or (max-height: 540px)) and (prefers-reduced-mot
 
 // Only the surface recedes. Measure the next card's normal-flow marker on refreshInit
 // so sticky positioning never feeds back into scroll progress or anchor jumps.
-motion.add('(min-height: 501px) and (prefers-reduced-motion: no-preference)', () => {
+motion.add('(min-height: 650px) and (prefers-reduced-motion: no-preference)', () => {
   const cleanup = cards.slice(0, -1).map((card, i) => {
-    const next = cards[i + 1];
     const paper = card.querySelector<HTMLElement>('.folio')!;
     const dim = paper.querySelector<HTMLElement>('.dim')!;
     let lastP = -1;
     ScrollTrigger.create({
-      trigger: next.previousElementSibling!,
-      start: () => 'top ' + ((deckGeom[i + 1]?.top ?? 0) + (deckGeom[i + 1]?.height ?? 0)),
-      end: () => 'top ' + (deckGeom[i + 1]?.top ?? 0),
+      start: () => deckGeom[i+1].start - deckGeom[i+1].height,
+      end: () => deckGeom[i+1].start,
       scrub: true,
       onUpdate({ progress }) {
         if (Math.abs(progress - lastP) < 0.001 && progress !== 0 && progress !== 1) return;
@@ -205,7 +206,7 @@ ScrollTrigger.create({
   // The two overlapping camera beats share one viewport, unlike the normal-flow chapters.
   onUpdate({ progress, end }) {
     const y = progress * end;
-    if (camera && y < starts[2]) sync(y);
+    sync(y);
   },
   onRefresh() {
     const offset = headerH;
@@ -215,23 +216,18 @@ ScrollTrigger.create({
       starts[0] = 0;
       starts[1] = camera.end * (0.185 / 0.4);
     }
+    starts[2] = Math.min(starts[2], deckGeom[0]?.start ?? Infinity);
     starts[4] = Math.min(starts[4], ScrollTrigger.maxScroll(window));
-    spy?.disconnect();
-    spy = new IntersectionObserver(() => sync(scrollY), { rootMargin: '0px 0px ' + (offset + 10 - innerHeight) + 'px' });
-    sections.forEach(section => spy.observe(section));
-    sync(scrollY);
+    sync(scrollTop);
   },
 });
 
 function go(target: HTMLElement, immediate = reduced.matches) {
   // Primary anchors were measured together on refresh, before the drawer changed overflow.
-  let top = starts[sections.indexOf(target)] ?? (window.scrollY + target.getBoundingClientRect().top - headerH);
+  const landing = target.matches('.landing') ? deckGeom[Number(target.style.getPropertyValue('--level'))] : undefined;
+  let top = landing?.start ?? starts[sections.indexOf(target)] ?? (window.scrollY + target.getBoundingClientRect().top - headerH);
   if (target === sections[0]) top = 0;
   if (camera && target === sections[1]) top = camera.end * (0.24 / 0.4);
-  if (target.matches('.landing')) {
-    const idx = Math.max(0, Number(target.style.getPropertyValue('--level')) || 0);
-    top -= (deckGeom[idx]?.top ?? 0) - headerH;
-  }
   if (!immediate) prime();
   lenis.scrollTo(Math.max(0, Math.round(top)), {
     immediate, duration: 1.05, easing: t => 1 - (1 - t) ** 4,

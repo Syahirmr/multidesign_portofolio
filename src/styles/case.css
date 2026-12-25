@@ -35,7 +35,8 @@
 .beat ul { list-style: none; padding: 0; margin: 0; }
 .beat li { border-top: 1px solid #14141330; padding-block: .52em; }
 .beat p + p { margin-top: .85em; }
-.case-heading p:last-child, .decisions p { max-width: 54ch; font-size: 1.13em; }
+.case-heading p b { display: block; font: 11px/1.5 Consolas, monospace; text-transform: uppercase; color: var(--accent-cobalt); }
+.case-heading p:not(.eyebrow), .decisions p { max-width: 54ch; font-size: 1.13em; }
 .artifact figure { grid-column: 2; grid-row: 1 / 3; }
 .beat figure img { object-fit: contain; max-height: 55svh; box-shadow: 0 24px 54px -24px #14141370; }
 .hero-stat { display: flex; gap: 20px; align-items: center; border-top: 1px solid #14141342; padding-top: 22px; }
